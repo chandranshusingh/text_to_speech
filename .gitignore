@@ -1,0 +1,103 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
+eggs/
+
+# Virtual environments
+venv/
+.env/
+.venv/
+env/
+ENV/
+
+# IDE specific files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Log files
+*.log
+logs/
+!logs/.gitkeep
+
+# Media files - keep directories but ignore contents
+media/*
+!media/.gitkeep
+web_interface/media/*
+!web_interface/media/.gitkeep
+
+# Test cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment configuration
+.env
+*.env
+*.env.local
+
+# Database files
+*.sqlite3
+*.db
+
+# Output files
+output/*
+!output/.gitkeep
+web_interface/output/*
+!web_interface/output/.gitkeep
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+temp/
+tmp/
+
+# Debug files
+debug_*
+*_debug.*
+
+# Windows specific
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Training data
+training_data/
+
+# Model files - add exception for specific files that should be included
+models/*
+!models/.gitkeep
+*.pt
+*.pth
+*.bin
+*.onnx
+
+# Specific large files
+*.mp3
+*.wav
+*.mp4
+*.avi
+*.flac
+*.ogg
+*.m4a
+
+# Keep sample outputs
+!output/example*.wav
+!web_interface/media/tts_output/example*.wav
+
+# Keep FFmpeg binaries if they're in use
+!ffmpeg.exe
+!ffplay.exe
+!ffprobe.exe

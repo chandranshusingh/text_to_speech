@@ -1,0 +1,6 @@
+# Basic requirements without TTS engines
+numpy>=1.21.0
+librosa>=0.9.0
+soundfile>=0.10.0
+click>=8.0.0
+rich>=10.0.0

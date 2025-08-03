@@ -1,0 +1,31 @@
+# Core dependencies
+numpy>=1.21.0,<2.0.0
+librosa>=0.9.0,<1.0.0
+soundfile>=0.10.0,<1.0.0
+click>=8.0.0,<9.0.0
+rich>=10.0.0,<15.0.0
+
+# TTS engines (optional - will be handled gracefully if not available)
+pyttsx3>=2.90,<3.0.0
+gTTS>=2.3.0,<3.0.0
+# TTS>=0.8.0  # Commented out due to Python 3.10 compatibility issues
+
+# Audio processing dependencies
+pydub>=0.25.0,<1.0.0
+scipy>=1.6.0,<2.0.0
+scikit-learn>=1.1.0,<2.0.0
+
+# Web interface dependencies
+fastapi>=0.68.0,<1.0.0
+uvicorn>=0.15.0,<1.0.0
+pydantic>=1.6.2,<2.0.0
+
+# Development dependencies
+pytest>=6.0.0,<8.0.0
+pylint>=2.8.0,<3.0.0
+black>=21.0.0,<24.0.0
+flake8>=3.9.0,<7.0.0
+
+# Additional utilities
+requests>=2.27.0,<3.0.0
+pathlib2>=2.3.0; python_version < "3.4" 

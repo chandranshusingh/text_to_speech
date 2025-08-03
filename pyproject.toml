@@ -1,0 +1,9 @@
+[tool.pylint.'MASTER']
+init-hook = """
+import sys
+sys.path.insert(0, 'src')
+"""
+
+[tool.pyright]
+extraPaths = ["./src"]
+reportMissingImports = false
