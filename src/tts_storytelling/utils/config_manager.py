@@ -1,386 +1,364 @@
 """
-Configuration Manager - Centralized settings management for TTS application.
+Configuration Management System
 
-This module provides comprehensive configuration management including
-default settings, user preferences, and environment-specific configurations.
+Implements SF-003: Configuration Management with hierarchical loading
+and environment-specific overrides following SOLID principles.
+
+References:
+- SF-003: Configuration Management
+- TDD-2.0: Configuration Architecture
 """
 
-import logging
+import os
 import json
+import logging
 from pathlib import Path
 from typing import Dict, Any, Optional
-
-# Try to import yaml
-try:
-    import yaml
-    YAML_AVAILABLE = True
-except ImportError:
-    YAML_AVAILABLE = False
-
-logger = logging.getLogger(__name__)
+from dataclasses import dataclass, asdict
+from abc import ABC, abstractmethod
 
 
-class ConfigManager:
-    """
-    Centralized configuration management for TTS storytelling application.
+@dataclass
+class TTSConfiguration:
+    """Main TTS configuration structure."""
 
-    Handles default settings, user preferences, and environment-specific
-    configurations with support for multiple formats.
-    """
+    # XTTS Engine Configuration
+    xtts_model_name: str = "tts_models/multilingual/multi-dataset/xtts_v2"
+    xtts_device: str = "cpu"
+    xtts_temperature: float = 0.75
+    xtts_length_penalty: float = 1.0
+    xtts_repetition_penalty: float = 5.0
+    xtts_top_k: int = 50
+    xtts_top_p: float = 0.85
+    xtts_enable_text_splitting: bool = True
 
-    def __init__(self, config_dir: Optional[Path] = None):
-        """
-        Initialize the configuration manager.
+    # Audio Configuration
+    audio_sample_rate: int = 24000
+    audio_output_format: str = "wav"
+    audio_cache_dir: str = "media/cache"
+    audio_output_dir: str = "media/output"
 
-        Args:
-            config_dir: Directory containing configuration files
-        """
-        self.config_dir = config_dir or Path("config")
-        self.config_dir.mkdir(parents=True, exist_ok=True)
+    # Voice Configuration
+    voice_templates_path: str = "config/voice_templates.json"
+    voice_cache_enabled: bool = True
+    voice_cache_size: int = 100
 
-        self.default_config = self._get_default_config()
-        self.user_config = {}
-        self.environment_config = {}
+    # Performance Configuration
+    max_text_length: int = 1000
+    min_text_length: int = 1
+    generation_timeout: int = 30
+    batch_size: int = 10
 
-        logger.info(
-            "Config Manager initialized with config directory: %s", self.config_dir
-        )
+    # Logging Configuration
+    log_level: str = "INFO"
+    log_dir: str = "logs"
+    log_rotation_size: str = "10MB"
+    log_retention_days: int = 30
 
-    def _get_default_config(self) -> Dict[str, Any]:
-        """Get default configuration settings."""
-        return {
-            "tts": {
-                "model_path": "ai4bharat/indic-parler-tts-pretrained",
-                "device": "auto",  # auto, cuda, cpu
-                "batch_size": 1,
-                "max_text_length": 1000,
-                "sampling_rate": 22050,
-            },
-            "voice": {
-                "default_gender": "male",
-                "default_age": "adult",
-                "default_tone": "neutral",
-                "default_emotion": "neutral",
-                "default_pace": "moderate",
-                "default_pitch": "normal",
-                "default_clarity": "clear",
-            },
-            "audio": {
-                "output_format": "wav",
-                "quality": "high",  # low, medium, high
-                "normalize": True,
-                "enhance_clarity": False,
-                "remove_noise": False,
-                "supported_formats": ["wav", "mp3", "flac", "ogg"],
-            },
-            "paths": {
-                "output_dir": "output/generated_audio",
-                "voice_samples_dir": "data/voice_samples",
-                "logs_dir": "output/logs",
-                "temp_dir": "temp",
-            },
-            "logging": {
-                "level": "INFO",
-                "format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-                "file": "tts_storytelling.log",
-                "max_file_size": 10 * 1024 * 1024,  # 10MB
-                "backup_count": 5,
-            },
-            "performance": {
-                "enable_caching": True,
-                "cache_size": 100,
-                "parallel_processing": False,
-                "memory_limit": 4 * 1024 * 1024 * 1024,  # 4GB
-            },
-            "languages": {
-                "default": "hindi",
-                "supported": [
-                    "hindi",
-                    "bengali",
-                    "tamil",
-                    "telugu",
-                    "marathi",
-                    "gujarati",
-                    "kannada",
-                    "malayalam",
-                    "punjabi",
-                    "urdu",
-                    "english",
-                    "assamese",
-                    "bodo",
-                    "dogri",
-                    "konkani",
-                    "kashmiri",
-                    "maithili",
-                    "manipuri",
-                    "nepali",
-                    "odia",
-                    "sanskrit",
-                    "santali",
-                    "sindhi",
-                ],
-            },
-        }
+    # System Configuration
+    temp_dir: str = "temp"
+    max_memory_usage: str = "2GB"
+    enable_gpu: bool = True
+    gpu_memory_fraction: float = 0.8
 
-    def load_config(self, config_file: Optional[str] = None) -> Dict[str, Any]:
-        """
-        Load configuration from file.
 
-        Args:
-            config_file: Name of configuration file (optional)
+class ConfigurationException(Exception):
+    """Exception for configuration-related errors."""
 
-        Returns:
-            Merged configuration dictionary
-        """
-        config_file = config_file or "settings.yaml"
-        config_path = self.config_dir / config_file
+    pass
 
+
+class ConfigurationLoader(ABC):
+    """Abstract base class for configuration loaders."""
+
+    @abstractmethod
+    def load(self, source: str) -> Dict[str, Any]:
+        """Load configuration from source."""
+
+    @abstractmethod
+    def can_handle(self, source: str) -> bool:
+        """Check if loader can handle the source."""
+
+
+class JSONConfigurationLoader(ConfigurationLoader):
+    """JSON configuration file loader."""
+
+    def load(self, source: str) -> Dict[str, Any]:
+        """Load configuration from JSON file."""
         try:
-            if config_path.exists():
-                logger.info("Loading configuration from: %s", config_path)
+            with open(source, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except FileNotFoundError as e:
+            raise ConfigurationException(
+                f"Configuration file not found: {source}"
+            ) from e
+        except json.JSONDecodeError as e:
+            raise ConfigurationException(
+                f"Invalid JSON in configuration file: {source}"
+            ) from e
 
-                if config_path.suffix.lower() in [".yaml", ".yml"]:
-                    if not YAML_AVAILABLE:
-                        logger.error("YAML support not available. Please install PyYAML.")
-                        self.user_config = {}
-                    else:
-                        with open(config_path, "r", encoding="utf-8") as f:
-                            self.user_config = yaml.safe_load(f) or {}
-                elif config_path.suffix.lower() == ".json":
-                    with open(config_path, "r", encoding="utf-8") as f:
-                        self.user_config = json.load(f)
+    def can_handle(self, source: str) -> bool:
+        """Check if source is a JSON file."""
+        return source.endswith(".json")
+
+
+class EnvironmentConfigurationLoader(ConfigurationLoader):
+    """Environment variables configuration loader."""
+
+    def load(self, source: str = None) -> Dict[str, Any]:
+        """Load configuration from environment variables."""
+        config = {}
+        prefix = "TTS_"
+
+        for key, value in os.environ.items():
+            if key.startswith(prefix):
+                config_key = key[len(prefix) :].lower()
+
+                # Type conversion
+                if value.lower() in ("true", "false"):
+                    config[config_key] = value.lower() == "true"
+                elif value.isdigit():
+                    config[config_key] = int(value)
+                elif self._is_float(value):
+                    config[config_key] = float(value)
                 else:
-                    logger.warning(
-                        "Unsupported config file format: %s", config_path.suffix
-                    )
-                    self.user_config = {}
-            else:
-                logger.info("Config file not found: %s, using defaults", config_path)
-                self.user_config = {}
+                    config[config_key] = value
 
-        except (OSError, IOError, json.JSONDecodeError) as e:
-            logger.error("Failed to load configuration: %s", e)
-            self.user_config = {}
-        except yaml.YAMLError as e:
-            if YAML_AVAILABLE:
-                logger.error("Failed to parse YAML configuration: %s", e)
-            self.user_config = {}
+        return config
 
-        # Merge configurations
-        return self._merge_configs()
+    def can_handle(self, source: str) -> bool:
+        """Environment loader can always handle any source."""
+        return True
 
-    def save_config(
-        self, config: Dict[str, Any], config_file: Optional[str] = None
-    ) -> bool:
-        """
-        Save configuration to file.
-
-        Args:
-            config: Configuration dictionary to save
-            config_file: Name of configuration file (optional)
-
-        Returns:
-            True if successful, False otherwise
-        """
-        config_file = config_file or "settings.yaml"
-        config_path = self.config_dir / config_file
-
+    def _is_float(self, value: str) -> bool:
+        """Check if string represents a float."""
         try:
-            logger.info("Saving configuration to: %s", config_path)
-
-            # Create backup if file exists
-            if config_path.exists():
-                backup_path = config_path.with_suffix(config_path.suffix + ".backup")
-                config_path.rename(backup_path)
-                logger.info("Backup created: %s", backup_path)
-
-            # Save new configuration
-            if config_path.suffix.lower() in [".yaml", ".yml"]:
-                if not YAML_AVAILABLE:
-                    logger.error("YAML support not available. Please install PyYAML.")
-                    return False
-                with open(config_path, "w", encoding="utf-8") as f:
-                    yaml.dump(config, f, default_flow_style=False, indent=2)
-            elif config_path.suffix.lower() == ".json":
-                with open(config_path, "w", encoding="utf-8") as f:
-                    json.dump(config, f, indent=2, ensure_ascii=False)
-            else:
-                logger.error("Unsupported config file format: %s", config_path.suffix)
-                return False
-
-            logger.info("Configuration saved successfully")
+            float(value)
             return True
-
-        except (OSError, IOError, json.JSONDecodeError) as e:
-            logger.error("Failed to save configuration: %s", e)
-            return False
-        except yaml.YAMLError as e:
-            if YAML_AVAILABLE:
-                logger.error("Failed to save YAML configuration: %s", e)
+        except ValueError:
             return False
 
-    def _merge_configs(self) -> Dict[str, Any]:
+
+class ConfigurationManager:
+    """
+    Hierarchical configuration management system.
+
+    Implements Single Responsibility Principle (SRP) by focusing
+    solely on configuration loading and management.
+
+    Features:
+    - Hierarchical configuration loading
+    - Environment-specific overrides
+    - Type-safe configuration structure
+    - Multiple configuration sources
+    """
+
+    def __init__(self, logger: Optional[logging.Logger] = None):
         """
-        Merge default, user, and environment configurations.
-
-        Returns:
-            Merged configuration dictionary
-        """
-        merged = self.default_config.copy()
-
-        # Deep merge user configuration
-        self._deep_merge(merged, self.user_config)
-
-        # Deep merge environment configuration
-        self._deep_merge(merged, self.environment_config)
-
-        return merged
-
-    def _deep_merge(self, base: Dict[str, Any], update: Dict[str, Any]) -> None:
-        """
-        Deep merge two dictionaries.
+        Initialize configuration manager.
 
         Args:
-            base: Base dictionary to update
-            update: Dictionary with updates
+            logger: Optional logger instance
         """
-        for key, value in update.items():
-            if key in base and isinstance(base[key], dict) and isinstance(value, dict):
-                self._deep_merge(base[key], value)
+        self.logger = logger or logging.getLogger(__name__)
+        self.loaders = [JSONConfigurationLoader(), EnvironmentConfigurationLoader()]
+        self._config: Optional[TTSConfiguration] = None
+        self._config_sources: list = []
+
+    def load_configuration(
+        self, config_files: Optional[list] = None, environment: Optional[str] = None
+    ) -> TTSConfiguration:
+        """
+        Load configuration with hierarchical loading and environment overrides.
+
+        Args:
+            config_files: List of configuration file paths
+            environment: Environment name (dev, test, prod)
+
+        Returns:
+            TTSConfiguration: Loaded configuration
+        """
+        # Start with default configuration
+        config_dict = asdict(TTSConfiguration())
+        self._config_sources = ["defaults"]
+
+        # Load base configuration files
+        if config_files:
+            for config_file in config_files:
+                if Path(config_file).exists():
+                    config_dict.update(self._load_from_file(config_file))
+                    self._config_sources.append(config_file)
+
+        # Load environment-specific configuration
+        if environment:
+            env_config_file = f"config/config_{environment}.json"
+            if Path(env_config_file).exists():
+                config_dict.update(self._load_from_file(env_config_file))
+                self._config_sources.append(env_config_file)
+
+        # Load environment variables (highest priority)
+        env_config = self._load_from_environment()
+        if env_config:
+            config_dict.update(env_config)
+            self._config_sources.append("environment_variables")
+
+        # Create typed configuration
+        try:
+            self._config = TTSConfiguration(**config_dict)
+        except TypeError as e:
+            raise ConfigurationException(f"Invalid configuration structure: {e}") from e
+
+        self._validate_configuration()
+        self._create_directories()
+
+        self.logger.info(f"Configuration loaded from sources: {self._config_sources}")
+        return self._config
+
+    def get_configuration(self) -> TTSConfiguration:
+        """
+        Get current configuration.
+
+        Returns:
+            TTSConfiguration: Current configuration
+        """
+        if self._config is None:
+            self._config = self.load_configuration()
+
+        return self._config
+
+    def update_configuration(self, updates: Dict[str, Any]) -> None:
+        """
+        Update configuration with new values.
+
+        Args:
+            updates: Dictionary of configuration updates
+        """
+        if self._config is None:
+            self._config = self.load_configuration()
+
+        # Update configuration
+        for key, value in updates.items():
+            if hasattr(self._config, key):
+                setattr(self._config, key, value)
+                self.logger.debug("Updated configuration: %s = %s", key, value)
             else:
-                base[key] = value
+                self.logger.warning("Unknown configuration key: %s", key)
 
-    def get_setting(self, key_path: str, default: Any = None) -> Any:
+        self._validate_configuration()
+
+    def save_configuration(self, file_path: str) -> None:
         """
-        Get a specific setting using dot notation.
+        Save current configuration to file.
 
         Args:
-            key_path: Path to setting (e.g., 'tts.model_path')
-            default: Default value if setting not found
-
-        Returns:
-            Setting value or default
+            file_path: Path to save configuration
         """
-        keys = key_path.split(".")
-        config = self._merge_configs()
+        if self._config is None:
+            raise ConfigurationException("No configuration loaded")
+
+        config_dict = asdict(self._config)
 
         try:
-            for key in keys:
-                config = config[key]
-            return config
-        except (KeyError, TypeError):
-            logger.warning(
-                "Setting not found: %s, using default: %s", key_path, default
+            with open(file_path, "w", encoding="utf-8") as f:
+                json.dump(config_dict, f, indent=2)
+
+            self.logger.info("Configuration saved to: %s", file_path)
+        except IOError as e:
+            raise ConfigurationException(f"Failed to save configuration: {e}") from e
+
+    def get_config_sources(self) -> list:
+        """
+        Get list of configuration sources.
+
+        Returns:
+            list: List of configuration sources
+        """
+        return self._config_sources.copy()
+
+    def _load_from_file(self, file_path: str) -> Dict[str, Any]:
+        """Load configuration from file using appropriate loader."""
+        for loader in self.loaders:
+            if loader.can_handle(file_path):
+                return loader.load(file_path)
+
+        raise ConfigurationException(f"No loader available for file: {file_path}")
+
+    def _load_from_environment(self) -> Dict[str, Any]:
+        """Load configuration from environment variables."""
+        env_loader = EnvironmentConfigurationLoader()
+        return env_loader.load()
+
+    def _validate_configuration(self) -> None:
+        """Validate configuration values."""
+        if self._config is None:
+            return
+
+        # Validate text length limits
+        if self._config.min_text_length >= self._config.max_text_length:
+            raise ConfigurationException(
+                "min_text_length must be less than max_text_length"
             )
-            return default
 
-    def set_setting(self, key_path: str, value: Any) -> bool:
-        """
-        Set a specific setting using dot notation.
+        # Validate directories
+        required_dirs = [
+            self._config.audio_cache_dir,
+            self._config.audio_output_dir,
+            self._config.log_dir,
+            self._config.temp_dir,
+        ]
 
-        Args:
-            key_path: Path to setting (e.g., 'tts.model_path')
-            value: Value to set
+        for dir_path in required_dirs:
+            if not dir_path or not isinstance(dir_path, str):
+                raise ConfigurationException(f"Invalid directory path: {dir_path}")
 
-        Returns:
-            True if successful, False otherwise
-        """
-        try:
-            keys = key_path.split(".")
-            config = self.user_config
+        # Validate audio format
+        if self._config.audio_output_format not in ["wav", "mp3", "flac"]:
+            raise ConfigurationException(
+                f"Unsupported audio format: {self._config.audio_output_format}"
+            )
 
-            # Navigate to the parent dictionary
-            for key in keys[:-1]:
-                if key not in config:
-                    config[key] = {}
-                config = config[key]
+        # Validate log level
+        valid_log_levels = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+        if self._config.log_level not in valid_log_levels:
+            raise ConfigurationException(f"Invalid log level: {self._config.log_level}")
 
-            # Set the value
-            config[keys[-1]] = value
+    def _create_directories(self) -> None:
+        """Create required directories if they don't exist."""
+        if self._config is None:
+            return
 
-            logger.info("Setting updated: %s = %s", key_path, value)
-            return True
+        directories = [
+            self._config.audio_cache_dir,
+            self._config.audio_output_dir,
+            self._config.log_dir,
+            self._config.temp_dir,
+        ]
 
-        except (KeyError, TypeError, ValueError) as e:
-            logger.error("Failed to set setting %s: %s", key_path, e)
-            return False
+        for directory in directories:
+            try:
+                Path(directory).mkdir(parents=True, exist_ok=True)
+                self.logger.debug(f"Created directory: {directory}")
+            except OSError as e:
+                self.logger.warning(f"Failed to create directory {directory}: {e}")
 
-    def get_tts_config(self) -> Dict[str, Any]:
-        """Get TTS-specific configuration."""
-        return self.get_setting("tts", {})
 
-    def get_voice_config(self) -> Dict[str, Any]:
-        """Get voice-specific configuration."""
-        return self.get_setting("voice", {})
+# Factory function for easy configuration creation
+def create_configuration_manager(
+    config_files: Optional[list] = None,
+    environment: Optional[str] = None,
+    logger: Optional[logging.Logger] = None,
+) -> ConfigurationManager:
+    """
+    Create and initialize configuration manager.
 
-    def get_audio_config(self) -> Dict[str, Any]:
-        """Get audio-specific configuration."""
-        return self.get_setting("audio", {})
+    Args:
+        config_files: List of configuration file paths
+        environment: Environment name
+        logger: Optional logger instance
 
-    def get_paths_config(self) -> Dict[str, Any]:
-        """Get paths-specific configuration."""
-        return self.get_setting("paths", {})
-
-    def validate_config(self) -> Dict[str, Any]:
-        """
-        Validate current configuration.
-
-        Returns:
-            Dictionary with validation results
-        """
-        validation = {"valid": True, "warnings": [], "errors": []}
-
-        config = self._merge_configs()
-
-        try:
-            # Validate TTS settings
-            tts_config = config.get("tts", {})
-            if not tts_config.get("model_path"):
-                validation["errors"].append("TTS model path not specified")
-
-            # Validate audio settings
-            audio_config = config.get("audio", {})
-            if audio_config.get("output_format") not in audio_config.get(
-                "supported_formats", []
-            ):
-                validation["warnings"].append(
-                    "Output format not in supported formats list"
-                )
-
-            # Validate paths
-            paths_config = config.get("paths", {})
-            for path_key, path_value in paths_config.items():
-                if not path_value:
-                    validation["warnings"].append(f"Path {path_key} is empty")
-
-            # Validate logging settings
-            logging_config = config.get("logging", {})
-            if logging_config.get("level") not in [
-                "DEBUG",
-                "INFO",
-                "WARNING",
-                "ERROR",
-                "CRITICAL",
-            ]:
-                validation["errors"].append("Invalid logging level")
-
-            if validation["errors"]:
-                validation["valid"] = False
-
-        except (KeyError, TypeError, ValueError) as e:
-            validation["valid"] = False
-            validation["errors"].append(f"Configuration validation failed: {e}")
-
-        return validation
-
-    def create_default_config_file(self, config_file: str = "settings.yaml") -> bool:
-        """
-        Create a default configuration file.
-
-        Args:
-            config_file: Name of the configuration file
-
-        Returns:
-            True if successful, False otherwise
-        """
-        return self.save_config(self.default_config, config_file)
+    Returns:
+        ConfigurationManager: Configured manager instance
+    """
+    manager = ConfigurationManager(logger=logger)
+    manager.load_configuration(config_files=config_files, environment=environment)
+    return manager

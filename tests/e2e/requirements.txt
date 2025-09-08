@@ -1,0 +1,50 @@
+# E2E Testing Dependencies for TTS Application
+# Install with: pip install -r tests/e2e/requirements.txt
+
+# Core testing framework
+pytest>=7.0.0
+pytest-asyncio>=0.20.0
+
+# Web testing and automation
+selenium>=4.15.0
+webdriver-manager>=4.0.0
+
+# HTTP requests and API testing
+requests>=2.31.0
+httpx>=0.25.0
+
+# System monitoring and performance
+psutil>=5.9.0
+
+# Data processing and statistics
+numpy>=1.24.0
+pandas>=2.0.0
+
+# Concurrent processing
+asyncio
+concurrent.futures
+
+# Reporting and output
+jinja2>=3.1.0
+markupsafe>=2.1.0
+
+# Development and debugging
+ipython>=8.0.0
+pdb
+
+# Optional: Advanced browser automation
+playwright>=1.40.0  # Alternative to Selenium
+beautifulsoup4>=4.12.0  # HTML parsing
+
+# Optional: Load testing
+locust>=2.17.0  # For advanced load testing
+
+# Core Python libraries (usually included)
+pathlib
+json
+time
+threading
+subprocess
+socket
+statistics
+dataclasses

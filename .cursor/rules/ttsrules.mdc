@@ -1,957 +1,316 @@
 ---
 alwaysApply: true
 ---
-# Cursor Rules for Text-to-Speech Application Development
 
-## 🎯 Project Context & Enhanced TDD Approach
+# TTS Application - TDD-First Development Rules
 
-**Text-to-Speech Module** - Advanced TTS system with Python 3.8-3.10, multiple TTS engines (Coqui TTS, gTTS, pyttsx3), FastAPI web interface, audio processing (Librosa, NumPy), voice customization, and language detection (English, Hindi, mixed languages).
+## 🎯 **CORE TDD PRINCIPLES (MANDATORY)**
 
-### Test-Driven Development (TDD) Core Principles
-- **RED-GREEN-REFACTOR**: Write failing test first, implement minimal code to pass, then refactor
-- **BEHAVIOR-DRIVEN**: Focus on behavior and user stories, not implementation details
-- **CONTINUOUS TESTING**: Run tests after every change, maintain 100% test coverage
-- **DESIGN PATTERNS**: Use SOLID principles, dependency injection, factory patterns
-- **MOCKING STRATEGY**: Comprehensive mocking for external dependencies and complex interactions
-- **ARCHITECTURE-FIRST**: Design system architecture before implementation
-- **PATTERN-DRIVEN**: Apply appropriate design patterns for each component
+### **Test-Driven Development Cycle (STRICT)**
+- **RED**: Write failing test FIRST - no exceptions
+- **GREEN**: Write minimal code to make test pass
+- **REFACTOR**: Improve code while keeping tests green
+- **ZERO TOLERANCE**: No code without tests, no failing tests in commits
 
-## ✅ Current System Status
-
-### Recent Fixes Completed
-- **✅ TTS Engine Dependencies** - Fixed import issues and availability checks
-- **✅ Audio Processing** - Enhanced audio analysis and quality metrics
-- **✅ Voice Customization** - Improved gender detection and voice profiles
-- **✅ Language Detection** - Refined mixed language handling
-- **✅ Test Suite** - Comprehensive testing with 79.6% pass rate
-- **✅ Documentation** - Complete project documentation structure
-
-### System Health
-- **Test Coverage**: 79.6% success rate across all test suites
-- **Performance**: Optimized audio processing and TTS generation
-- **Code Quality**: Pylint score 10.0/10.0 maintained across codebase
-- **Documentation**: Comprehensive project documentation in `docs/` directory
-
-## 🧪 TDD Development Workflow
-
-### 1. Enhanced Test-First Development Process
-
-#### TDD Cycle for TTS Features
-```python
-# 1. RED: Write failing test with comprehensive assertions
-def test_generate_speech_with_custom_voice():
-    """Test speech generation with custom voice parameters."""
-    # Arrange - Use dependency injection for testability
-    tts_engine = MockTTSEngine()
-    voice_customizer = MockVoiceCustomizer()
-    audio_processor = MockAudioProcessor()
-    app = TTSStorytellingApp(tts_engine, voice_customizer, audio_processor)
-    
-    # Act - Test the complete workflow
-    result = app.generate_speech(
-        text="Hello world",
-        voice_description="elderly male sage",
-        output_path="test.wav"
-    )
-    
-    # Assert - Comprehensive validation
-    assert result['success'] is True
-    assert 'voice_characteristics' in result
-    assert result['voice_characteristics']['gender'] == 'male'
-    assert result['voice_characteristics']['age_group'] == 'elderly'
-    assert 'audio_quality_metrics' in result
-    assert 'processing_time' in result
-
-# 2. GREEN: Implement minimal code using appropriate design patterns
-def generate_speech(self, text, voice_description, output_path):
-    # Use Strategy pattern for voice customization
-    voice_chars = self.voice_customizer.analyze_voice_description(voice_description)
-    
-    # Use Factory pattern for TTS engine selection
-    engine = self.tts_engine_factory.create_engine(voice_chars['preferred_engine'])
-    
-    # Use Command pattern for speech generation
-    command = GenerateSpeechCommand(text, voice_chars, output_path)
-    result = engine.execute(command)
-    
-    # Use Observer pattern for progress tracking
-    self.notify_observers('generation_complete', result)
-    
-    return result
-
-# 3. REFACTOR: Apply design patterns and improve architecture
-```
-
-#### TDD Best Practices for TTS Systems
-- **MOCK EXTERNAL DEPENDENCIES**: Mock TTS engines, audio libraries, file systems
-- **TEST EDGE CASES**: Empty text, invalid voice descriptions, engine failures
-- **PERFORMANCE TESTING**: Test audio processing time, memory usage
-- **INTEGRATION TESTING**: Test complete TTS workflow end-to-end
-- **QUALITY ASSURANCE**: Test audio quality metrics and voice characteristics
-
-### 2. Design Patterns Implementation
-
-#### Factory Pattern for TTS Engines
-```python
-class TTSEngineFactory:
-    """Factory for creating TTS engines based on availability."""
-    
-    @staticmethod
-    def create_engine(engine_type: str = None) -> BaseTTSEngine:
-        """Create TTS engine based on type or auto-detect."""
-        if engine_type == "coqui" and COQUI_TTS_AVAILABLE:
-            return CoquiTTSEngine()
-        elif engine_type == "gtts" and GTTS_AVAILABLE:
-            return GTTSEngine()
-        elif engine_type == "pyttsx3" and PYTTSX3_AVAILABLE:
-            return Pyttsx3Engine()
-        else:
-            return AutoDetectTTSEngine()
-```
-
-#### Strategy Pattern for Voice Customization
-```python
-class VoiceCustomizationStrategy(ABC):
-    """Abstract base class for voice customization strategies."""
-    
-    @abstractmethod
-    def analyze_voice_description(self, description: str) -> Dict[str, Any]:
-        """Analyze voice description and return characteristics."""
-        pass
-
-class GenderBasedStrategy(VoiceCustomizationStrategy):
-    """Strategy for gender-based voice customization."""
-    
-    def analyze_voice_description(self, description: str) -> Dict[str, Any]:
-        # Implementation for gender-based analysis
-        pass
-
-class AgeBasedStrategy(VoiceCustomizationStrategy):
-    """Strategy for age-based voice customization."""
-    
-    def analyze_voice_description(self, description: str) -> Dict[str, Any]:
-        # Implementation for age-based analysis
-        pass
-```
-
-#### Observer Pattern for Audio Processing
-```python
-class AudioProcessingObserver(ABC):
-    """Observer for audio processing events."""
-    
-    @abstractmethod
-    def on_processing_start(self, audio_data: np.ndarray):
-        """Called when audio processing starts."""
-        pass
-    
-    @abstractmethod
-    def on_processing_complete(self, result: Dict[str, Any]):
-        """Called when audio processing completes."""
-        pass
-
-class AudioProcessor:
-    """Audio processor with observer pattern."""
-    
-    def __init__(self):
-        self.observers: List[AudioProcessingObserver] = []
-    
-    def add_observer(self, observer: AudioProcessingObserver):
-        """Add processing observer."""
-        self.observers.append(observer)
-    
-    def enhance_audio(self, audio_data: np.ndarray, sample_rate: int) -> np.ndarray:
-        """Enhance audio with observer notifications."""
-        for observer in self.observers:
-            observer.on_processing_start(audio_data)
-        
-        # Processing logic here
-        
-        result = {'enhanced_audio': enhanced_audio, 'metrics': metrics}
-        for observer in self.observers:
-            observer.on_processing_complete(result)
-        
-        return enhanced_audio
-```
-
-### 3. Dependency Injection Pattern
-```python
-class TTSStorytellingApp:
-    """Main TTS application with dependency injection."""
-    
-    def __init__(
-        self,
-        tts_engine: BaseTTSEngine,
-        voice_customizer: VoiceCustomizationStrategy,
-        audio_processor: AudioProcessor,
-        logger: Logger = None
-    ):
-        self.tts_engine = tts_engine
-        self.voice_customizer = voice_customizer
-        self.audio_processor = audio_processor
-        self.logger = logger or logging.getLogger(__name__)
-```
-
-## 📋 Core Development Principles
-
-### 1. TDD-First Development Rules
-- **MUST** write tests before implementing any feature
-- **MUST** follow RED-GREEN-REFACTOR cycle for every feature
-- **MUST** maintain 100% test coverage for critical paths
-- **MUST** use design patterns appropriate for the problem domain
-- **MUST** implement dependency injection for testability
-- **MUST** use mocking for external dependencies and complex interactions
-- **MUST** follow SOLID principles in all implementations
-- **MUST** achieve pylint score of 10.0/10.0 for ALL new files
-- **MUST** update documentation when creating new features
-- **MUST** periodically cleanup stale and unnecessary files
-- **MUST** ensure ZERO pylint linter errors in ANY files at ANY time
-- **MUST** add pending items to chat TODO list for incomplete tasks
-- **MUST** avoid circular approaches and implement alternate solutions
-- **MUST** keep all features POC-focused without external services
-- **MUST** investigate critical issues end-to-end comprehensively
-- **MUST** create documents only when absolutely necessary
-- **MUST** avoid temporary documentation creation
-
-### 2. Enhanced Design Pattern Guidelines for TTS Systems
-
-#### Core TTS Patterns
-- **FACTORY PATTERN**: Use for TTS engine creation and voice profile generation
-  - `TTSEngineFactory`: Creates appropriate TTS engine based on availability
-  - `VoiceProfileFactory`: Generates voice profiles based on characteristics
-- **STRATEGY PATTERN**: Use for voice customization and audio processing algorithms
-  - `VoiceCustomizationStrategy`: Different strategies for gender/age detection
-  - `AudioProcessingStrategy`: Different algorithms for audio enhancement
-- **OBSERVER PATTERN**: Use for audio processing events and TTS generation progress
-  - `AudioProcessingObserver`: Monitor audio processing progress
-  - `TTSGenerationObserver`: Track TTS generation status
-- **ADAPTER PATTERN**: Use for integrating different TTS engines and audio formats
-  - `TTSEngineAdapter`: Standardize interface across different TTS engines
-  - `AudioFormatAdapter`: Handle different audio formats consistently
-
-#### Advanced Patterns
-- **COMMAND PATTERN**: Use for TTS generation commands and audio processing operations
-  - `GenerateSpeechCommand`: Encapsulate TTS generation requests
-  - `ProcessAudioCommand`: Encapsulate audio processing operations
-- **DECORATOR PATTERN**: Use for adding features to TTS engines and audio processors
-  - `AudioEnhancementDecorator`: Add audio enhancement features
-  - `VoiceModificationDecorator`: Add voice modification capabilities
-- **SINGLETON PATTERN**: Use sparingly, only for configuration and logging
-  - `ConfigurationManager`: Centralized configuration management
-  - `LoggingManager`: Centralized logging system
-
-#### TTS-Specific Patterns
-- **CHAIN OF RESPONSIBILITY**: Use for TTS engine fallback mechanisms
-  - `TTSEngineChain`: Try engines in order until one succeeds
-- **TEMPLATE METHOD**: Use for standardized TTS generation workflows
-  - `BaseTTSEngine`: Define common TTS generation steps
-- **BUILDER PATTERN**: Use for complex voice profile construction
-  - `VoiceProfileBuilder`: Build complex voice profiles step by step
-
-### 3. SOLID Principles Implementation
-- **SINGLE RESPONSIBILITY**: Each class has one reason to change
-- **OPEN/CLOSED**: Open for extension, closed for modification
-- **LISKOV SUBSTITUTION**: Derived classes can substitute base classes
-- **INTERFACE SEGREGATION**: Clients depend only on interfaces they use
-- **DEPENDENCY INVERSION**: Depend on abstractions, not concretions
-
-### 4. Anti-Hallucination Guidelines
-- **VERIFY** all TTS engine APIs exist before referencing
-- **CONFIRM** file paths and directory structures exist
-- **VALIDATE** all code examples against official documentation
-- **TEST** all commands before suggesting them
-- **REFERENCE** only documented features
-- **AVOID** circular approaches when issues persist
-- **IMPLEMENT** alternate solutions after multiple failed attempts
-- **FOCUS** on POC features without external service dependencies
-- **MINIMIZE** documentation creation to essential items only
-- **AVOID** temporary documentation for testing or verification
-
-### 5. Code Quality Standards
-- **Python**: Follow PEP 8, use type hints, specific exception handling
-- **JavaScript**: Use ES6+, proper async/await, error handling
-- **CSS**: Mobile-first responsive design, no deprecated properties
-- **HTML**: Semantic HTML5, accessibility compliance
-- **Pylint**: ALL files MUST achieve 10.0/10.0 score with ZERO errors
-- **Linting**: Continuous monitoring and immediate fixing of any pylint issues
-
-## 🧹 Enhanced Linting & Code Quality Standards
-
-### CRITICAL: Pylint Score Requirements
-- **ALL FILES**: Must achieve pylint score of 10.0/10.0 with ZERO errors
-- **EXISTING FILES**: Must maintain or improve current pylint scores
-- **NO EXCEPTIONS**: Unless explicitly justified with documented disables
-- **AUTOMATIC ENFORCEMENT**: Pylint checks run on every file creation/modification
-- **CONTINUOUS MONITORING**: All files must be error-free at all times
-- **IMMEDIATE FIXING**: Any pylint errors must be resolved immediately
-
-### Linting Tools & Process
-- **pylint**: Primary code quality tool - 10.0/10.0 score required
-- **black**: Auto-formatting for consistency
-- **flake8**: Additional style checking
-- **pre-commit**: Automated checks before commit
-- **mypy**: Type checking (where applicable)
-
-### Pylint Disables & Justifications
-- **Disables are STRICTLY LIMITED** and require clear, inline justifications
-- **Allowed only for**:
-  - TTS engine compatibility issues (e.g., `invalid-overridden-method`)
-  - Complex audio processing methods requiring many arguments/locals
-  - Large modules with comprehensive functionality (e.g., `too-many-lines`)
-  - Third-party library compatibility issues
-- **Every disable MUST be accompanied by a detailed comment explaining why it is necessary**
-- **NEVER use disables to hide code quality issues that can be refactored**
-- **NEVER use broad disables (e.g., `disable=all`)**
-
-### New File Creation Process
-1. **Write failing test first** following TDD principles
-2. **Create file** with proper structure and imports
-3. **Run pylint immediately**: `pylint new_file.py`
-4. **Address ALL issues** until 10.0/10.0 score is achieved
-5. **Add justified disables** only if absolutely necessary
-6. **Document any disables** with clear explanations
-7. **Run final verification**: `pylint new_file.py --score=y`
-8. **Continuous monitoring**: Ensure file remains error-free
-
-## 📚 Document Maintenance & Cleanup
-
-### Documentation Files to Maintain
-- `README.md` - Project overview and quick start
-- `docs/PROJECT_TODO_LIST.md` - Current project tasks and priorities
-- `docs/ISSUE_TRACKING.md` - Technical issue tracking
-- `docs/TECHNICAL_SOLUTIONS.md` - Implementation solutions
-- `docs/PROJECT_STATUS_SUMMARY.md` - Project status overview
-- `docs/README.md` - Documentation structure guide
-
-### Documentation Update Requirements
-- **NEW FEATURES**: Update README.md, PROJECT_TODO_LIST.md
-- **ARCHITECTURE CHANGES**: Update relevant guides
-- **REFACTORING**: Update affected documentation sections
-- **MAJOR CHANGES**: Review and update all relevant documentation files
-- **MINIMAL UPDATES**: Only update documentation when absolutely necessary
-- **BATCH UPDATES**: Consolidate multiple changes into single documentation updates
-- **AVOID TEMPORARY DOCS**: Don't create temporary documentation for testing or verification
-- **ESSENTIAL ONLY**: Create new documents only for critical project information
-
-### Cleanup Requirements
-- **STALE FILES**: Remove unused scripts, temporary files, and test artifacts
-- **DUPLICATE CODE**: Eliminate code duplication and consolidate similar functions
-- **DEPRECATED FEATURES**: Remove deprecated code and update documentation
-- **TEST ARTIFACTS**: Clean up test logs, temporary files, and generated content
-- **BACKUP FILES**: Archive or remove old backup files
-- **CACHE FILES**: Clean up Python cache and temporary files
-- **TEMPORARY SCRIPTS**: Remove test scripts created for specific functionality checks
-- **TASK-SPECIFIC DOCS**: Clean up documentation created for individual task verification
-- **BUILDUP PREVENTION**: Regular cleanup to avoid accumulation of unnecessary files
-- **MINIMAL DOCUMENTATION**: Create documents only when absolutely necessary
-- **AVOID TEMPORARY DOCS**: Don't create temporary documentation for testing or verification
-- **CONSOLIDATE UPDATES**: Batch documentation updates instead of frequent small changes
-
-### Cleanup Commands
-```powershell
-# Remove Python cache files
-Get-ChildItem -Recurse -Include "__pycache__", "*.pyc", "*.pyo" | Remove-Item -Recurse -Force
-
-# Remove temporary files
-Get-ChildItem -Recurse -Include "*.tmp", "*.temp", "*.log.bak" | Remove-Item -Force
-
-# Clean up test artifacts
-Remove-Item tests/temp/* -Recurse -Force -ErrorAction SilentlyContinue
-
-# Remove temporary test scripts
-Get-ChildItem tests/ -Include "*temp*", "*test_*_temp*", "*debug_*" | Remove-Item -Force
-
-# Remove temporary documentation files
-Get-ChildItem docs/ -Include "*temp*", "*test*", "*debug*", "*verification*" | Remove-Item -Force
-```
-
-## 🎯 POC Development Guidelines
-
-### POC-Focused Development
-- **NO EXTERNAL SERVICES**: All features must be self-contained without external dependencies
-- **LOCAL DEVELOPMENT**: All functionality must work in local Windows environment
-- **SELF-SUFFICIENT**: No cloud services, external APIs, or third-party integrations
-- **POC VALIDATION**: Features must be validated as POC before external service integration
-- **USER APPROVAL**: External services only after POC finalization and user approval
-
-### POC Feature Requirements
-- **LOCAL STORAGE**: Use local file system and databases
-- **MOCK SERVICES**: Implement mock versions of external services
-- **OFFLINE CAPABILITY**: All features must work without internet connectivity
-- **SELF-CONTAINED**: No dependencies on external APIs or services
-- **VALIDATION READY**: POC features must be ready for user validation
-
-## 🔍 Critical Issue Investigation Guidelines
-
-### End-to-End Investigation Process
-1. **IDENTIFY ROOT CAUSE**: Trace issues to their source
-2. **CHECK DEPENDENCIES**: Verify all related features and functionalities
-3. **VALIDATE WORKFLOWS**: Test complete user journeys
-4. **VERIFY INTEGRATIONS**: Check all component interactions
-5. **DOCUMENT FINDINGS**: Record investigation results and solutions
-6. **IMPLEMENT FIXES**: Address all identified issues comprehensively
-7. **VERIFY RESOLUTION**: Test all affected functionality
-
-### Investigation Checklist
-- [ ] **Root Cause Analysis**: Identify the primary source of the issue
-- [ ] **Dependency Mapping**: Map all affected components and features
-- [ ] **Workflow Testing**: Test complete user workflows end-to-end
-- [ ] **Integration Verification**: Verify all component interactions
-- [ ] **Performance Impact**: Assess impact on system performance
-- [ ] **Security Implications**: Check for security vulnerabilities
-- [ ] **Documentation Update**: Update relevant documentation
-- [ ] **Regression Testing**: Ensure fixes don't break other features
-
-## 🚀 Quick Development Commands
-
-### Environment Setup
-```powershell
-# Activate virtual environment
-.\venv\Scripts\Activate.ps1
-
-# Install/update dependencies
-pip install -r requirements.txt
-
-# Run tests from project root
-python tests/run_all_tests.py
-
-# Start FastAPI application
-python -m uvicorn web_interface.fastapi_app.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-### ⚠️ CRITICAL: Working Directory Requirements
-
-**All tests and backend services MUST be run from the project root directory:**
-
-```powershell
-# ✅ CORRECT: Always run from project root
-cd D:\Apps\text_to_speech
-python tests/run_all_tests.py
-python -m uvicorn web_interface.fastapi_app.main:app --reload
-
-# ❌ INCORRECT: Running from subdirectories will fail
-cd tests
-python run_all_tests.py  # ModuleNotFoundError
-```
-
-### Enhanced TDD Development Workflow with Quality Enforcement
-```powershell
-# 1. RED: Write failing test first with comprehensive coverage
-# Create test file with failing test following TDD principles
-# Test all edge cases, error conditions, and integration points
-
-# 2. GREEN: Run test to confirm it fails
-python -m pytest tests/unit/test_new_feature.py::TestNewFeature::test_new_functionality -v
-
-# 3. IMPLEMENT: Write minimal code using appropriate design patterns
-# Edit implementation file with Factory, Strategy, Observer patterns as needed
-
-# 4. GREEN: Run test to confirm it passes
-python -m pytest tests/unit/test_new_feature.py::TestNewFeature::test_new_functionality -v
-
-# 5. REFACTOR: Apply design patterns and improve architecture
-# Check code quality (CRITICAL for new files)
-pylint src/your_new_file.py --score=y
-
-# Auto-format code
-black src/your_new_file.py
-
-# Run comprehensive tests
-python tests/run_all_tests.py
-
-# Final quality check
-pylint src/your_new_file.py --score=y
-
-# 6. COMMIT: Only if pylint score is 10.0/10.0 and all tests pass
-git add .
-git commit -m "feat: add new feature with TDD approach and design patterns"
-```
-
-#### TDD-Specific Commands for TTS Development
-```powershell
-# Run TTS-specific tests
-python -m pytest tests/unit/test_tts_engine.py -v
-python -m pytest tests/unit/test_voice_customizer.py -v
-python -m pytest tests/unit/test_audio_processor.py -v
-
-# Run integration tests
-python -m pytest tests/integration/ -v
-
-# Run performance tests
-python -m pytest tests/performance/ -v
-
-# Check TTS engine availability
-python -c "from src.tts_storytelling.core.tts_engine import COQUI_TTS_AVAILABLE, GTTS_AVAILABLE, PYTTSX3_AVAILABLE; print(f'Coqui: {COQUI_TTS_AVAILABLE}, gTTS: {GTTS_AVAILABLE}, pyttsx3: {PYTTSX3_AVAILABLE}')"
-
-# Test audio processing quality
-python -c "from src.tts_storytelling.core.audio_processor import AudioProcessor; ap = AudioProcessor(); print('Audio processor initialized successfully')"
-```
-
-### Quality Assurance Commands
-```powershell
-# Check pylint score for specific file
-pylint src/your_file.py --score=y
-
-# Check all Python files in src
-pylint src/ --score=y
-
-# Auto-format all Python files
-black src/
-
-# Run comprehensive quality checks
-pylint src/ --score=y; black src/; flake8 src/
-
-# Clean up temporary files
-Get-ChildItem -Recurse -Include "__pycache__", "*.pyc" | Remove-Item -Recurse -Force
-```
-
-### Manual Testing Endpoints
-```powershell
-# Test TTS generation endpoint
-curl -X POST http://localhost:8000/generate-speech -H "Content-Type: application/json" -d "{\"text\":\"Hello world\",\"voice_description\":\"male narrator\"}"
-
-# Test health endpoint
-curl http://localhost:8000/health
-
-# Test available voices endpoint
-curl http://localhost:8000/available-voices
-
-# Test custom voice creation
-curl -X POST http://localhost:8000/create-custom-voice -H "Content-Type: application/json" -d "{\"gender\":\"male\",\"age_group\":\"adult\",\"speed\":1.0,\"pitch\":1.0,\"volume\":0.8}"
-```
-
-## 🔧 API Reference
-
-### Core Endpoints
-
-#### TTS Generation (`/`)
-- `POST /generate-speech` - Generate speech from text
-- `GET /health` - Application health check
-- `GET /available-voices` - Get available voice profiles
-- `POST /create-custom-voice` - Create custom voice profile
-
-#### Web Interface
-- **Location**: `web_interface/fastapi_app/main.py`
-- **Features**: RESTful API, WebSocket support, file uploads
-- **Port**: 8000 (development server)
-
-## 📈 Performance Standards
-
-### TTS Performance Targets
-- **Generation Time**: < 5 seconds for standard text
-- **Memory Usage**: < 500MB for TTS process
-- **CPU Usage**: < 70% during TTS generation
-- **Audio Quality**: High-quality output with proper encoding
-
-### Web Interface Performance Targets
-- **Response Time**: < 2 seconds for API responses
-- **File Upload**: Support for large audio files
-- **Concurrent Users**: Handle multiple simultaneous requests
-- **Error Recovery**: Graceful degradation on TTS engine failures
-
-## 🔐 Security Guidelines
-
-### Input Validation
-- **Server-side validation**: Implemented on all endpoints
-- **Client-side validation**: Frontend validation in place
-- **CORS Configuration**: Properly configured for cross-origin requests
-
-### API Security
-- **Request validation**: Pydantic models for all endpoints
-- **Error handling**: Comprehensive exception handling
-- **Logging**: Secure logging without sensitive data exposure
-
-## 🐍 Python Exception Handling Best Practices
-
-### Specific Exception Types (NEVER use broad Exception)
-- **TTS Operations**: Use `TTSException`, `AudioProcessingError`
-- **File Operations**: Use `IOError`, `FileNotFoundError`, `PermissionError`
-- **HTTP Requests**: Use `requests.exceptions.ConnectionError`, `requests.exceptions.Timeout`
-- **Data Processing**: Use `ValueError`, `TypeError`, `ArithmeticError`
-- **System Operations**: Use `RuntimeError`, `SystemError`, `MemoryError`
-
-### Exception Handling Patterns
-```python
-# ✅ GOOD: Specific exceptions
-try:
-    audio_data = tts_engine.generate_speech(text)
-except TTSException as e:
-    # Handle TTS-specific errors
-    pass
-
-# ❌ BAD: Broad exception catching
-try:
-    some_operation()
-except Exception as e:  # Too broad!
-    pass
-```
-
-## 📝 TODO List Management
-
-### Chat TODO List Requirements
-- **PENDING ITEMS**: Add incomplete tasks to chat TODO list
-- **CONTINUOUS UPDATES**: Update TODO list based on previous request outcomes
-- **TASK TRACKING**: Track all pending items and their status
-- **PRIORITY MANAGEMENT**: Maintain priority order for pending tasks
-- **COMPLETION VERIFICATION**: Mark tasks as complete when finished
-
-### Automatic Task Continuation
-- **NEXT STEPS**: Always provide next steps based on pending items from previous task
-- **PROJECT TODO**: Reference next item from PROJECT_TODO_LIST.md for guidance
-- **AUTOMATIC EXECUTION**: Continue tasks automatically after terminal commands complete
-- **NO PAUSES**: Avoid manual intervention - tasks should flow continuously
-- **CONTEXT AWARENESS**: Maintain context between related tasks and file changes
-
-### File Change Management
-- **SINGLE CHANGES**: Make all changes to each file in one comprehensive edit
-- **CONTEXT PRESERVATION**: Ensure all changes are in context with rest of code in file
-- **LOGICAL INTEGRITY**: Verify no logical issues introduced after changes
-- **WORKING VERIFICATION**: Confirm file works correctly after modifications
-- **COMPREHENSIVE EDITS**: Avoid multiple small edits - do complete changes at once
-
-## 🔄 Circular Approach Prevention
-
-### Avoiding Circular Approaches
-- **ALTERNATE SOLUTIONS**: Implement different approaches when issues persist
-- **ROOT CAUSE ANALYSIS**: Focus on underlying causes, not symptoms
-- **BREAK CYCLES**: Identify and break circular dependencies
-- **FRESH PERSPECTIVES**: Try completely different approaches
-- **DOCUMENTATION**: Record attempted approaches to avoid repetition
-
-### Alternative Solution Guidelines
-1. **FIRST ATTEMPT**: Try standard approach
-2. **SECOND ATTEMPT**: Modify approach with different parameters
-3. **THIRD ATTEMPT**: Try completely different methodology
-4. **FOURTH ATTEMPT**: Implement workaround or alternative solution
-5. **DOCUMENTATION**: Record all attempts and outcomes
-
-## 💻 PowerShell Command Guidelines
-
-### Command Chaining Rules
-- **ALWAYS** use semicolon (`;`) to chain PowerShell commands
-- **NEVER** use double ampersand (`&&`) - this causes syntax errors in PowerShell
-- **SEPARATE** commands on individual lines when possible for clarity
-
-### PowerShell Command Examples
-```powershell
-# ✅ GOOD: Using semicolon
-cd tests; python run_all_tests.py
-
-# ✅ GOOD: Separate commands (preferred)
-cd tests
-python run_all_tests.py
-
-# ❌ BAD: Using && (causes syntax errors)
-cd tests && python run_all_tests.py  # NEVER USE THIS
-```
-
-## 🔍 Enhanced Code Review Checklist
-
-### Before Committing Code
-- [ ] **TDD COMPLIANCE**: Tests written before implementation
-- [ ] **DESIGN PATTERNS**: Appropriate patterns used (Factory, Strategy, Observer, etc.)
-- [ ] **SOLID PRINCIPLES**: All SOLID principles followed
-- [ ] **DEPENDENCY INJECTION**: Dependencies properly injected for testability
-- [ ] **MOCKING STRATEGY**: Comprehensive mocking for external dependencies
-- [ ] Code follows project patterns from Master Context
-- [ ] Error handling is comprehensive
-- [ ] Documentation is complete and accurate
-- [ ] Performance benchmarks are met
-- [ ] Security measures are implemented
-- [ ] Accessibility features are included
-- [ ] Cross-browser compatibility verified
-- [ ] Mobile responsiveness tested
-- [ ] All technical specifications verified against official documentation
-- [ ] No hallucinated features or non-existent APIs used
-- [ ] All package versions and dependencies confirmed
-- [ ] **Pylint score 10.0/10.0 achieved for ALL files with ZERO errors**
-- [ ] **Documentation updated for new features**
-- [ ] **Stale files cleaned up**
-- [ ] **POC requirements met (no external services)**
-- [ ] **TODO list updated with pending items**
-- [ ] **Critical issues investigated end-to-end**
-- [ ] **Temporary test scripts removed**
-- [ ] **All file changes made in single comprehensive edits**
-- [ ] **Logical integrity verified after changes**
-- [ ] **File functionality confirmed working**
-- [ ] **Next steps automatically identified from PROJECT_TODO_LIST**
-- [ ] **Task continuation flow established**
-
-### Python Backend Checklist
-- [ ] Virtual environment activated
-- [ ] Type hints used throughout
-- [ ] Proper exception handling
-- [ ] Logging configured appropriately
-- [ ] API endpoints follow RESTful conventions
-- [ ] CORS configured correctly
-- [ ] Request/response validation implemented
-- [ ] All Python imports and syntax verified
-- [ ] Package versions match requirements.txt
-- [ ] No deprecated or non-existent functions used
-- [ ] **Pylint score 10.0/10.0 achieved with ZERO errors**
-- [ ] **No broad exception catching (W0718)**
-- [ ] **All pylint disables justified and documented**
-- [ ] **POC compliance (no external services)**
-- [ ] **End-to-end testing completed**
-- [ ] **File changes made comprehensively in single edits**
-- [ ] **Logical flow verified after modifications**
-- [ ] **Automatic task continuation implemented**
-- [ ] **Next steps from PROJECT_TODO_LIST identified**
-
-### Quality Assurance Checklist
-- [ ] Pylint score 10.0/10.0 achieved with ZERO errors
-- [ ] Black formatting applied
-- [ ] Flake8 checks passed
-- [ ] No unused imports or variables
-- [ ] No duplicate code
-- [ ] Proper docstrings and comments
-- [ ] Type hints used where applicable
-- [ ] Exception handling is specific (not broad)
-- [ ] All pylint disables justified and documented
-- [ ] TODO list updated and maintained
-- [ ] Temporary files cleaned up
-- [ ] POC requirements verified
-- [ ] **Comprehensive file changes made in single edits**
-- [ ] **Logical integrity verified after modifications**
-- [ ] **Automatic task continuation flow established**
-- [ ] **Next steps from PROJECT_TODO_LIST automatically identified**
-
-## 🚨 Common Pitfalls Prevention
-
-### Hallucination Prevention
-- **NEVER** invent TTS engine APIs, methods, or features that don't exist
-- **ALWAYS** verify package versions and compatibility before suggesting
-- **NEVER** assume deprecated features are still available
-- **ALWAYS** cross-check syntax against official documentation
-- **NEVER** create fictional configuration options or parameters
-- **ALWAYS** validate all technical specifications before implementation
-
-### Backend Development
-- **ALWAYS** verify virtual environment is activated
-- **NEVER** skip CORS configuration
-- **ALWAYS** validate TTS engine paths before loading
-- **NEVER** expose sensitive information in error messages
-- **ALWAYS** implement proper request validation
-- **ALWAYS** achieve pylint score 10.0/10.0 for ALL files with ZERO errors
-- **NEVER** use broad exception catching without justification
-- **ALWAYS** keep features POC-focused without external services
-- **ALWAYS** investigate critical issues end-to-end
-- **ALWAYS** update TODO list with pending items
-- **ALWAYS** make comprehensive file changes in single edits
-- **ALWAYS** verify logical integrity after modifications
-- **ALWAYS** continue tasks automatically after terminal commands
-- **ALWAYS** identify next steps from PROJECT_TODO_LIST
-
-### Code Quality Pitfalls
-- **NEVER** commit code with pylint score below 10.0/10.0 or with ANY errors
-- **NEVER** use broad exception catching without justification
-- **NEVER** disable pylint rules to hide code quality issues
-- **ALWAYS** document pylint disables with clear justifications
-- **ALWAYS** refactor code instead of using disables when possible
-- **NEVER** ignore pylint warnings for ANY files
-- **NEVER** allow circular approaches to persist
-- **ALWAYS** try alternate solutions when issues persist
-- **NEVER** include external services in POC features
-- **ALWAYS** clean up temporary files and test scripts
-- **NEVER** make multiple small edits to same file
-- **ALWAYS** make comprehensive changes in single edits
-- **NEVER** pause execution waiting for manual intervention
-- **ALWAYS** continue tasks automatically after commands complete
-- **NEVER** lose context between related tasks
-- **ALWAYS** reference PROJECT_TODO_LIST for next steps
-
-## 📋 Enhanced Task Completion Verification
-
-### Before Marking Task Complete
-1. **TDD Compliance**: Tests written before implementation
-2. **Design Patterns**: Appropriate patterns implemented
-3. **SOLID Principles**: All principles followed
-4. **Dependency Injection**: Dependencies properly injected
-5. **Mocking Strategy**: Comprehensive mocking implemented
-6. **Functionality**: All requested features work correctly
-7. **Quality**: Code meets established standards (pylint 10.0/10.0 with ZERO errors)
-8. **Performance**: Benchmarks are satisfied
-9. **Security**: Security measures implemented
-10. **Documentation**: Essential documentation updated only when necessary
-11. **Testing**: Comprehensive testing completed
-12. **Consistency**: Verified against Master Context Reference
-13. **Accuracy**: All technical implementations fact-checked and verified
-14. **Authenticity**: No hallucinated features or capabilities included
-15. **Code Quality**: Pylint score 10.0/10.0 achieved with ZERO errors
-16. **Cleanup**: Stale files removed and minimal documentation updates
-17. **POC Compliance**: No external services included
-18. **TODO List**: Updated with pending items
-19. **Critical Issues**: Investigated end-to-end if applicable
-20. **Temporary Files**: All test scripts and temporary docs removed
-21. **Minimal Documentation**: No unnecessary temporary documents created
-22. **Comprehensive Edits**: All file changes made in single comprehensive edits
-23. **Logical Integrity**: No logical issues introduced after modifications
-24. **Automatic Continuation**: Next steps automatically identified and ready to execute
-25. **Project TODO Reference**: Next item from PROJECT_TODO_LIST identified
-26. **Context Preservation**: Task context maintained for seamless continuation
-
-### Final Checklist
-- [ ] All TODO items completed
-- [ ] Code quality standards met (pylint 10.0/10.0 with ZERO errors)
-- [ ] Performance benchmarks achieved
-- [ ] Security measures implemented
-- [ ] Essential documentation updated only when necessary
-- [ ] Tests passing
-- [ ] Master Context Reference compliance verified
-- [ ] User experience meets professional standards
-- [ ] All technical specifications verified against authoritative sources
-- [ ] No hallucinated or fictional features implemented
-- [ ] All package versions and dependencies confirmed to exist
-- [ ] **Pylint score 10.0/10.0 achieved for ALL files with ZERO errors**
-- [ ] **No broad exception catching (W0718) warnings**
-- [ ] **PowerShell commands use `;` not `&&` for chaining**
-- [ ] **Stale files cleaned up**
-- [ ] **Documentation reviewed and updated**
-- [ ] **All pylint disables justified and documented**
-- [ ] **POC requirements met (no external services)**
-- [ ] **TODO list updated with pending items**
-- [ ] **Critical issues investigated end-to-end if applicable**
-- [ ] **Temporary test scripts and docs removed**
-- [ ] **No circular approaches or repeated failed attempts**
-- [ ] **No unnecessary temporary documents created**
-- [ ] **All file changes made in single comprehensive edits**
-- [ ] **Logical integrity verified after modifications**
-- [ ] **Automatic task continuation flow established**
-- [ ] **Next steps from PROJECT_TODO_LIST identified**
-- [ ] **Context preserved for seamless task flow**
-
-## 🎯 Success Criteria
-
-### Enhanced Task Success Indicators
-- **TDD Compliant**: Tests written before implementation with comprehensive coverage
-- **Design Pattern Appropriate**: Correct patterns used for TTS problem domain
-  - Factory Pattern: TTS engine creation and voice profile generation
-  - Strategy Pattern: Voice customization and audio processing algorithms
-  - Observer Pattern: Audio processing events and TTS generation progress
-  - Adapter Pattern: Integration of different TTS engines and audio formats
-- **SOLID Principles**: All principles followed with dependency injection
-- **Functional**: All features work as specified with proper error handling
-- **Professional**: UI/UX meets high standards with accessibility compliance
-- **Performant**: Meets or exceeds performance targets (<5s TTS generation, <2s API responses)
-- **Secure**: Security best practices implemented with input validation
-- **Maintainable**: Code is clean, well-documented, and follows TTS-specific patterns
-- **Consistent**: Aligns with project patterns and TTS architecture standards
-- **Quality Compliant**: Pylint score 10.0/10.0 achieved with ZERO errors
-- **Documentation Compliant**: Essential docs updated only when necessary
-- **POC Compliant**: No external services included, all features self-contained
-- **TODO Compliant**: List updated and maintained with smart prioritization
-- **Clean**: No temporary files or test artifacts
-- **Minimal Docs**: No unnecessary temporary documents created
-- **Comprehensive Edits**: All file changes made in single edits
-- **Automatic Continuation**: Tasks flow seamlessly without manual intervention
-- **Context Preserved**: Task context maintained throughout execution
-- **Next Steps Ready**: Next items from PROJECT_TODO_LIST automatically identified
-- **TTS-Specific**: Voice characteristics, audio quality, and engine integration working correctly
-
-### Project Success Indicators
-- **Complete**: All phases implemented successfully
-- **Integrated**: Components work together seamlessly
-- **Tested**: Comprehensive testing completed
-- **Documented**: Essential documentation available without bloat
-- **Deployable**: Ready for production deployment
-- **Scalable**: Architecture supports future growth
-- **Quality Maintained**: Consistent 10.0/10.0 pylint scores with ZERO errors
-- **Clean**: No stale files or unnecessary code
-- **POC Ready**: All features validated without external dependencies
-- **Well Maintained**: Regular cleanup and minimal documentation updates
-- **Issue Free**: Critical issues investigated and resolved comprehensively
-- **Minimal Documentation**: Only essential documents maintained
-- **Seamless Flow**: Tasks execute automatically without manual intervention
-- **Context Aware**: Project context maintained across all operations
-- **Proactive Planning**: Next steps always identified from PROJECT_TODO_LIST
-
-## 🔄 Maintenance & Cleanup Schedule
-
-### Weekly Tasks
-- [ ] Clean up Python cache files (`__pycache__`, `*.pyc`)
-- [ ] Remove temporary files and test artifacts
-- [ ] Check for unused imports and variables
-- [ ] Verify pylint scores for ALL files (ensure ZERO errors)
-- [ ] Update TODO list with pending items
-- [ ] Remove temporary test scripts and documentation
-- [ ] Check for circular approaches in recent work
-- [ ] Remove unnecessary temporary documentation files
-- [ ] Consolidate documentation updates when possible
-- [ ] Review automatic task continuation flow
-- [ ] Verify next steps from PROJECT_TODO_LIST are current
-- [ ] Ensure comprehensive file edits are being used
-
-### Monthly Tasks
-- [ ] Review and update essential documentation only when necessary
-- [ ] Clean up old backup files (older than 30 days)
-- [ ] Review and consolidate duplicate code
-- [ ] Update dependency versions if needed
-- [ ] Comprehensive pylint score review (ensure ZERO errors across all files)
-- [ ] Review POC compliance (no external services)
-- [ ] Audit critical issue resolution history
-- [ ] Remove unnecessary documentation files
-- [ ] Consolidate multiple documentation changes into single updates
-- [ ] Review automatic task continuation effectiveness
-- [ ] Update PROJECT_TODO_LIST with current priorities
-- [ ] Verify comprehensive file edit patterns are maintained
-
-### Quarterly Tasks
-- [ ] Comprehensive code cleanup and refactoring
-- [ ] Review and remove deprecated features
-- [ ] Update all documentation files
-- [ ] Performance optimization review
-- [ ] Security audit and updates
-
-### Before Releases
-- [ ] Essential documentation review and cleanup only
-- [ ] Complete pylint score verification (ZERO errors across all files)
-- [ ] Remove all temporary and test files
-- [ ] Update changelog and migration guides
-- [ ] Final quality assurance checks
-- [ ] POC validation (no external services)
-- [ ] TODO list cleanup and finalization
-- [ ] Critical issue resolution verification
-- [ ] Remove all temporary documentation files
-- [ ] Ensure only essential documents remain
-
-## 🚀 Automatic Task Continuation Guidelines
-
-### Core Principles
-- **CONTINUOUS FLOW**: Tasks should never pause for manual intervention
-- **CONTEXT PRESERVATION**: Maintain task context across all operations
-- **COMPREHENSIVE EDITS**: Make all file changes in single comprehensive edits
-- **PROJECT TODO REFERENCE**: Always identify next steps from PROJECT_TODO_LIST.md
-- **LOGICAL INTEGRITY**: Verify no logical issues introduced after changes
-
-### Task Execution Flow
-1. **IDENTIFY TASK**: From PROJECT_TODO_LIST.md or previous task context
-2. **WRITE TEST**: Write failing test following TDD principles
-3. **EXECUTE COMMANDS**: Run terminal commands with automatic continuation
-4. **MAKE CHANGES**: Comprehensive file edits in single operations
-5. **VERIFY INTEGRITY**: Confirm logical flow and functionality
-6. **IDENTIFY NEXT**: Automatically identify next steps from PROJECT_TODO_LIST
-7. **CONTINUE**: Proceed to next task without manual intervention
-
-### File Change Management
-- **SINGLE EDITS**: All changes to a file must be made in one comprehensive edit
-- **CONTEXT AWARENESS**: Changes must be in context with rest of file code
-- **LOGICAL VERIFICATION**: Confirm no logical issues introduced
-- **FUNCTIONALITY TEST**: Verify file works correctly after changes
-- **NO FRAGMENTATION**: Avoid multiple small edits to same file
-
-### Terminal Command Guidelines
-- **AUTOMATIC CONTINUATION**: Commands should not block task flow
-- **BACKGROUND PROCESSES**: Use background processes for long-running tasks
-- **CHAINED COMMANDS**: Use semicolon (`;`) to chain commands for continuous execution
-- **ERROR HANDLING**: Include error handling that allows continuation
-- **MONITORING**: Use non-blocking monitoring for long-running processes
-
-### Project TODO Integration
-- **ALWAYS REFERENCE**: Use PROJECT_TODO_LIST.md for task prioritization
-- **NEXT STEPS**: Automatically identify next item from TODO list
-- **CONTEXT AWARENESS**: Maintain awareness of project priorities
-- **PROGRESS TRACKING**: Update TODO list with current progress
-- **PRIORITY MANAGEMENT**: Follow priority order from TODO list
+### **TDD Implementation Rules**
+1. **NEVER write production code without a failing test**
+2. **NEVER write more test than needed to fail**
+3. **NEVER write more production code than needed to pass**
+4. **REFACTOR only when tests are green**
 
 ---
 
-**These Enhanced Cursor Rules ensure professional development practices for the Text-to-Speech Application, focusing on comprehensive Test-Driven Development (TDD) with RED-GREEN-REFACTOR cycles, appropriate design patterns (Factory, Strategy, Observer, Adapter, Command, Decorator, Chain of Responsibility, Template Method, Builder), SOLID principles with dependency injection, comprehensive testing strategies with mocking for external dependencies, perfect code quality (10.0/10.0 pylint scores), minimal essential documentation, automatic task continuation, comprehensive file edits, and regular cleanup to prevent technical debt accumulation. The rules emphasize TTS-specific patterns and architecture-first development approach.** 
+## 🔧 **FOCUSED WORKFLOW (TDD-First)**
+
+### **STEP 1: Check Current Status**
+```bash
+# Get actual current status (not assumptions)
+python scripts/quick_status_check.py --next-task
+```
+
+### **STEP 2: TDD Cycle for Current Failing Test**
+```bash
+# RED: Ensure test is failing first
+python -m pytest tests/unit/test_us_001_acceptance_criteria_validation.py::TestUS001AcceptanceCriteriaValidation::test_acceptance_criteria_1_generation_time_within_5_seconds -v
+
+# GREEN: Write minimal code to pass
+# Edit implementation files with minimal changes
+
+# REFACTOR: Optimize while keeping test green
+# Run test after each refactor to ensure it stays green
+```
+
+### **STEP 3: Quality Gates (MANDATORY)**
+```bash
+# 1. All tests must pass
+python -m pytest tests/unit/test_us_001_acceptance_criteria_validation.py -v
+
+# 2. Zero linter errors (MANDATORY)
+pylint src/tts_storytelling/main.py --score=y
+# Target: 10.0/10.0 score with ZERO errors
+
+# 3. Type checking (if applicable)
+mypy src/tts_storytelling/main.py
+
+# 4. Code formatting
+black src/tts_storytelling/main.py --check
+```
+
+### **STEP 4: Validate and Update Status**
+```bash
+# Only after ALL quality gates pass
+python scripts/update_project_status.py --full-update
+```
+
+---
+
+## 🚨 **ZERO LINTER ERRORS POLICY**
+
+### **Pylint Requirements (ABSOLUTE)**
+- **Target Score**: 10.0/10.0 (no exceptions)
+- **Zero Errors**: No E-level errors allowed
+- **Zero Warnings**: No W-level warnings allowed
+- **Zero Conventions**: No C-level convention violations
+- **Zero Refactor**: No R-level refactor suggestions
+
+### **Linter Commands (Run Before Every Commit)**
+```bash
+# Check specific file
+pylint src/tts_storytelling/main.py --score=y
+
+# Check entire module
+pylint src/tts_storytelling/ --score=y
+
+# Generate detailed report
+pylint src/tts_storytelling/main.py --reports=y --output-format=text
+
+# Fix auto-fixable issues
+autopep8 --in-place --aggressive --aggressive src/tts_storytelling/main.py
+```
+
+### **Code Quality Standards**
+```python
+# ✅ GOOD: Specific, typed, documented
+def generate_speech(self, text: str, voice_config: Dict[str, Any]) -> Dict[str, Any]:
+    """Generate speech from text with specified voice configuration.
+    
+    Args:
+        text: Input text (1-1000 characters)
+        voice_config: Voice parameters dictionary
+        
+    Returns:
+        Dictionary with success status, audio data, and metrics
+        
+    Raises:
+        TTSValidationError: If text validation fails
+        TTSEngineError: If speech generation fails
+    """
+    if not isinstance(text, str) or not 1 <= len(text) <= 1000:
+        raise TTSValidationError(f"Invalid text length: {len(text)}")
+    
+    # Implementation here
+    return {"success": True, "audio_data": audio_data}
+
+# ❌ BAD: Generic, untyped, undocumented
+def generate(text):
+    # No docstring, no types, no validation
+    return some_result
+```
+
+---
+
+## 🧪 **TDD DEVELOPMENT WORKFLOW**
+
+### **Phase 1: RED (Write Failing Test)**
+```python
+# 1. Write the smallest possible failing test
+def test_performance_optimization():
+    """Test that generation meets <5s acceptance criteria."""
+    app = TTSStorytellingApp()
+    
+    start_time = time.time()
+    result = app.generate_speech("Performance test")
+    generation_time = time.time() - start_time
+    
+    # This should fail initially
+    assert generation_time < 5.0, f"Generation took {generation_time:.2f}s"
+    assert result['success'] is True
+
+# 2. Run test to confirm it fails
+# python -m pytest test_file.py::test_performance_optimization -v
+# Expected: FAILED (test should fail)
+```
+
+### **Phase 2: GREEN (Make Test Pass)**
+```python
+# 1. Write minimal code to make test pass
+class TTSStorytellingApp:
+    def __init__(self):
+        self._model_cache = {}  # Add caching for performance
+    
+    def generate_speech(self, text: str) -> Dict[str, Any]:
+        """Generate speech with performance optimization."""
+        start_time = time.time()
+        
+        # Minimal implementation to pass test
+        if 'cached_model' not in self._model_cache:
+            self._model_cache['cached_model'] = self._load_model()
+        
+        # Use cached model for faster generation
+        result = self._generate_with_cached_model(text)
+        
+        return {
+            'success': True,
+            'generation_time': time.time() - start_time,
+            'audio_data': result
+        }
+
+# 2. Run test to confirm it passes
+# python -m pytest test_file.py::test_performance_optimization -v
+# Expected: PASSED
+```
+
+### **Phase 3: REFACTOR (Improve Code)**
+```python
+# 1. Improve code while keeping test green
+class TTSStorytellingApp:
+    def __init__(self):
+        self._model_cache: Dict[str, Any] = {}
+        self._performance_monitor = PerformanceMonitor()
+    
+    def generate_speech(self, text: str) -> Dict[str, Any]:
+        """Generate speech with optimized performance and monitoring.
+        
+        Args:
+            text: Input text for speech generation
+            
+        Returns:
+            Dictionary containing success status and audio data
+            
+        Raises:
+            TTSValidationError: If input validation fails
+        """
+        with self._performance_monitor.track_generation():
+            if not self._validate_input(text):
+                raise TTSValidationError("Invalid input text")
+            
+            model = self._get_or_cache_model()
+            return self._generate_optimized(text, model)
+
+# 2. Run test after each refactor
+# python -m pytest test_file.py::test_performance_optimization -v
+# Expected: PASSED (must stay green)
+
+# 3. Run linter after refactor
+# pylint src/tts_storytelling/main.py --score=y
+# Expected: 10.0/10.0 score
+```
+
+---
+
+## 🎯 **CURRENT FOCUS: Performance Optimization (TDD Approach)**
+
+### **Current Failing Test**
+```bash
+# RED: Test is failing (26.3s vs <5s target)
+python -m pytest tests/unit/test_us_001_acceptance_criteria_validation.py::TestUS001AcceptanceCriteriaValidation::test_acceptance_criteria_1_generation_time_within_5_seconds -v
+```
+
+### **TDD Implementation Strategy**
+1. **Profile bottleneck** (understand why test fails)
+2. **Write additional micro-tests** for specific optimizations
+3. **Implement minimal fixes** to make tests pass
+4. **Refactor for performance** while keeping tests green
+5. **Validate with linter** (10.0/10.0 score required)
+
+### **Performance Test Requirements**
+```python
+def test_performance_under_5_seconds():
+    """Test generation time consistently under 5 seconds."""
+    app = TTSStorytellingApp()
+    
+    # Test multiple times for consistency
+    times = []
+    for i in range(3):
+        start_time = time.time()
+        result = app.generate_speech(f"Performance test {i}")
+        generation_time = time.time() - start_time
+        times.append(generation_time)
+        
+        assert result['success'] is True
+        assert generation_time < 5.0, f"Attempt {i}: {generation_time:.2f}s"
+    
+    # Ensure consistent performance
+    avg_time = sum(times) / len(times)
+    assert avg_time < 4.5, f"Average time {avg_time:.2f}s too close to limit"
+```
+
+---
+
+## 📋 **QUALITY GATES (MANDATORY BEFORE COMMIT)**
+
+### **Pre-Commit Checklist**
+```bash
+# 1. All tests pass
+python -m pytest tests/unit/test_us_001_acceptance_criteria_validation.py -v
+# Expected: All tests PASSED
+
+# 2. Linter score 10.0/10.0
+pylint src/tts_storytelling/main.py --score=y
+# Expected: "Your code has been rated at 10.00/10"
+
+# 3. No type errors
+mypy src/tts_storytelling/main.py
+# Expected: "Success: no issues found"
+
+# 4. Code formatted
+black src/tts_storytelling/main.py --check
+# Expected: "would reformat" or "All done!"
+
+# 5. Update project status
+python scripts/update_project_status.py --full-update
+```
+
+### **Commit Only When ALL Gates Pass**
+- ✅ All tests green
+- ✅ Pylint 10.0/10.0
+- ✅ No type errors
+- ✅ Code formatted
+- ✅ Status updated
+
+---
+
+## 🚨 **ANTI-HALLUCINATION MEASURES**
+
+### **Evidence-Based Development**
+- ✅ **Test Results**: All claims backed by actual test output
+- ✅ **Linter Scores**: Actual pylint scores, not assumptions
+- ✅ **Performance Metrics**: Real timing measurements
+- ✅ **One Task Focus**: Complete current test before next
+
+### **Forbidden Actions**
+- ❌ **Code without tests**
+- ❌ **Commits with linter errors**
+- ❌ **Assumptions about performance**
+- ❌ **Generic error handling**
+
+---
+
+## ✅ **SUCCESS DEFINITION (TDD + Quality)**
+
+### **Task Complete When:**
+- ✅ Failing test now passes (GREEN)
+- ✅ Pylint score 10.0/10.0 (ZERO errors)
+- ✅ No regression in other tests
+- ✅ Code properly refactored and optimized
+- ✅ Status tracker updated with evidence
+
+### **US-001 Complete When:**
+- ✅ All 5 acceptance criteria tests pass
+- ✅ All code has 10.0/10.0 pylint score
+- ✅ Performance consistently <5 seconds
+- ✅ Zero linter errors across codebase
+
+---
+
+**TDD-First development with zero tolerance for linter errors. Every change follows RED-GREEN-REFACTOR cycle with mandatory quality gates.**

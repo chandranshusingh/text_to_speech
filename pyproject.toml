@@ -4,6 +4,21 @@ import sys
 sys.path.insert(0, 'src')
 """
 
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-v -m 'not advanced_feature'"
+markers = [
+    "integration: marks tests as integration tests",
+    "performance: marks tests as performance tests", 
+    "stress: marks tests as stress tests",
+    "unit: marks tests as unit tests",
+    "e2e: marks tests as end-to-end tests",
+    "browser: marks tests as browser automation tests",
+    "advanced_feature: marks tests as advanced features (skipped by default for MVP)",
+    "mvp: marks tests as core MVP functionality"
+]
+
 [tool.pyright]
 extraPaths = ["./src"]
 reportMissingImports = false

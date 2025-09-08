@@ -1,8 +1,24 @@
 """
-Utility modules for the TTS application.
+Utils Module - TTS Storytelling Application
+
+This module provides utility functions and classes for the TTS application.
+
+Author: TTS Team  
+Version: MVP-1.0.0
 """
 
-from .config_manager import ConfigManager
-from .logger import setup_logger, StructuredLogger
+# Export main utility functions
+__all__ = [
+    'apply_pytorch_2_6_compatibility_fix',
+]
 
-__all__ = ["ConfigManager", "setup_logger", "StructuredLogger"]
+# Import the main utility function
+try:
+    from .pytorch_utils import apply_pytorch_2_6_compatibility_fix
+except ImportError:
+    # Fallback if pytorch_utils is not available
+    def apply_pytorch_2_6_compatibility_fix():
+        """Dummy compatibility fix if pytorch_utils not available."""
+        pass
+
+__version__ = "MVP-1.0.0"

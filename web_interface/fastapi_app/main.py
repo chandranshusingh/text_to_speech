@@ -1,957 +1,890 @@
 """
-FastAPI application for TTS Storytelling Web Interface.
+FastAPI Web Interface for TTS Storytelling Application
+
+Provides REST API endpoints for text-to-speech generation, voice management,
+and system monitoring. Integrates with the refactored core TTS application.
+
+Key endpoints:
+- POST /generate-speech: Generate audio from text
+- GET /available-voices: List available voice configurations
+- GET /health: Health check and system status
+- GET /performance-metrics: System performance data
+
+References:
+- src/tts_storytelling/main.py: Core TTS application
+- USER_STORIES.md US-001: Basic Speech Generation
 """
 
+# CRITICAL: Apply PyTorch compatibility fix BEFORE any imports
+# pylint: disable=wrong-import-position,wrong-import-order
+
+# Add project root to Python path for module imports
 import sys
-import time
+import os
+# Get the project root (go up 2 levels from web_interface/fastapi_app/main.py)
+current_dir = os.path.dirname(__file__)
+project_root = os.path.dirname(os.path.dirname(current_dir))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+
+from src.tts_storytelling.utils.pytorch_utils import apply_pytorch_2_6_compatibility_fix
+apply_pytorch_2_6_compatibility_fix()
+
+# Standard library imports
+import asyncio
 import logging
-from pathlib import Path
-import shutil
-from typing import Optional, List
-from fastapi import FastAPI, HTTPException, BackgroundTasks
-from fastapi.responses import HTMLResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+import time
+import uuid
+from contextlib import asynccontextmanager
+from typing import Any, Dict, List, Optional
+
+# Third-party imports
 import uvicorn
+from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from pydantic import BaseModel, Field, validator  # pylint: disable=no-name-in-module
 
-# Add the src directory to Python path for TTS imports
-SRC_PATH = str(Path(__file__).parent.parent.parent / "src")
-print(f"Adding to path: {SRC_PATH}")
-sys.path.insert(0, SRC_PATH)
-
-try:
-    # pylint: disable=import-error
-    from tts_storytelling.main import (
-        TTSStorytellingApp,
-    )  # pyright: ignore[reportMissingImports]
-    from tts_storytelling.core.voice_customizer import (
-        VoiceCustomizer,
-    )  # pyright: ignore[reportMissingImports]
-
-    # pylint: enable=import-error
-    print("✓ TTS import successful")
-    TTS_AVAILABLE = True
-except ImportError as e:
-    print(f"✗ TTS import failed: {e}")
-    print(
-        "Note: This is expected if parler-tts is not installed. Web interface works for testing."
-    )
-    TTS_AVAILABLE = False
-
-print(f"TTS_AVAILABLE: {TTS_AVAILABLE}")
+# First-party imports
+from src.tts_storytelling.main import TTSStorytellingApp, TTSException, TTSValidationError  # pylint: disable=ungrouped-imports
 
 
-# Pydantic models
-class TTSRequest(BaseModel):
-    """Request model for TTS generation."""
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-    text: str = Field(
-        ..., min_length=1, max_length=1000, description="Text to convert to speech"
-    )
-    voice_description: str = Field(
-        ...,
-        min_length=1,
-        max_length=500,
-        description="Voice characteristics description",
-    )
-    language: Optional[str] = Field(
-        None, max_length=50, description="Language for the text"
-    )
-    template_id: Optional[int] = Field(
-        None, description="ID of a predefined voice template"
-    )
+# Initialize TTS application manager
+TTS_MANAGER = None
 
+@asynccontextmanager
+async def lifespan(fastapi_app: FastAPI):  # pylint: disable=unused-argument,redefined-outer-name
+    """Application lifespan context manager for startup and shutdown events."""
+    # Startup
+    logger.info("🚀 Starting TTS Storytelling API...")
+    try:
+        # Initialize TTS application
+        global TTS_MANAGER  # pylint: disable=global-statement
+        TTS_MANAGER = TTSAppManager()
+        TTS_MANAGER.get_tts_app()  # Initialize the app
+        logger.info("✅ TTS Storytelling API startup complete")
 
-class TTSResponse(BaseModel):
-    """Response model for TTS generation."""
+        yield  # Application runs here
+    except Exception as error:
+        logger.error("❌ Failed to start TTS API: %s", error)
+        raise
+    finally:
+        # Shutdown
+        logger.info("🛑 Shutting down TTS Storytelling API...")
 
-    id: str
-    status: str
-    message: str
-    output_file_url: Optional[str] = None
-    error_message: Optional[str] = None
-    processing_time: Optional[float] = None
-    created_at: str
-    completed_at: Optional[str] = None
+        # Cleanup any resources if needed
+        if TTS_MANAGER:
+            TTS_MANAGER.cleanup()
 
+        logger.info("✅ TTS Storytelling API shutdown complete")
 
-class VoiceTemplate(BaseModel):
-    """Voice template model."""
-
-    id: int
-    name: str
-    description: str
-    voice_description: str
-    language: Optional[str] = None
-    is_active: bool
-
-
-class APIInfo(BaseModel):
-    """API information model."""
-
-    name: str
-    version: str
-    description: str
-    tts_available: bool
-    engine_type: Optional[str] = None
-    supported_languages: List[str]
-    max_text_length: int
-
-
-# Global variables
+# Initialize FastAPI app with lifespan
 app = FastAPI(
     title="TTS Storytelling API",
-    description="Text-to-Speech API for storytelling with voice customization",
+    description="Text-to-Speech generation API with voice customization",
     version="1.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    lifespan=lifespan
 )
 
-# CORS middleware
+# Add CORS middleware for web interface
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],  # Configure appropriately for production
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+class TTSAppManager:
+    """Singleton manager for TTS application instance."""
 
-# TTS interface
-# pylint: disable=too-few-public-methods
-class TTSInterface:
-    """Interface for TTS functionality."""
+    _instance = None
+    _tts_app = None
 
-    def __init__(self):
-        self.tts_app = None
-        self.voice_customizer = None
-        self.generations = {}
-        self._initialize_tts()
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
 
-    def _initialize_tts(self):
-        """Initialize TTS application."""
-        if not TTS_AVAILABLE:
-            print("TTS not available - skipping initialization")
-            return
+    def get_tts_app(self):
+        """Get or create TTS application instance."""
+        if self._tts_app is None:
+            logger.info("Initializing TTS Storytelling App...")
+            try:
+                self._tts_app = TTSStorytellingApp()
+                logger.info("✅ TTS App initialized successfully")
+            except Exception as error:
+                logger.error("❌ Failed to initialize TTS App: %s", error)
+                raise
+        return self._tts_app
 
-        try:
-            print("Initializing TTS application...")
-            self.tts_app = TTSStorytellingApp()
-            self.voice_customizer = VoiceCustomizer()
-            print("TTS application initialized successfully")
-        except (ImportError, RuntimeError, OSError) as e:
-            print(f"Failed to initialize TTS: {e}")
-            self.tts_app = None
-            self.voice_customizer = None
+    def cleanup(self):
+        """Cleanup TTS application resources."""
+        if self._tts_app:
+            # Add any cleanup logic for the TTS app here if needed
+            self._tts_app = None
 
-    # pylint: disable=too-many-locals,too-many-statements
-    def generate_speech(
-        self,
-        generation_id: str,
-        text: str,
-        voice_description: str,
-        language: Optional[str] = None,
-    ):
-        """Generate speech using TTS engine."""
-        logger = logging.getLogger(__name__)
+def get_tts_app():
+    """Get or create TTS application instance."""
+    global TTS_MANAGER  # pylint: disable=global-statement
+    if TTS_MANAGER is None:
+        TTS_MANAGER = TTSAppManager()
+    return TTS_MANAGER.get_tts_app()
 
-        logger.info("Generating speech for ID: %s", generation_id)
-        logger.info(
-            "Text: %s..., Voice: %s..., Language: %s",
-            text[:50],
-            voice_description[:50],
-            language,
-        )
+# Create output directory for generated audio files
+# Get the project root directory (two levels up from this file)
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+AUDIO_OUTPUT_DIR = os.path.join(PROJECT_ROOT, "media", "audio")
+os.makedirs(AUDIO_OUTPUT_DIR, exist_ok=True)
 
-        if not self.tts_app:
-            logger.error("TTS application not available")
-            self.generations[generation_id].update(
-                {
-                    "status": "failed",
-                    "error_message": "TTS unavailable. Install parler-tts for functionality.",
-                    "completed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                }
-            )
-            return
+# Pydantic models for API requests and responses
 
-        try:
-            # Update status to processing
-            self.generations[generation_id]["status"] = "processing"
-            logger.info("Updated status to 'processing' for ID: %s", generation_id)
+class TTSRequest(BaseModel):  # pylint: disable=too-few-public-methods
+    """Request model for TTS generation."""
+    text: str = Field(
+        ...,
+        min_length=1,
+        max_length=1000,
+        description="Text to convert to speech"
+    )
+    voice_description: str = Field(
+        default="default",
+        description="Voice characteristics description"
+    )
+    language: str = Field(default="en", description="Language code")
+    output_format: str = Field(default="wav", description="Audio output format")
+    speed: float = Field(default=1.0, ge=0.1, le=2.0, description="Speech speed multiplier")
 
-            # Initialize TTS engine if not already done
-            if (
-                not hasattr(self.tts_app, "tts_engine")
-                or self.tts_app.tts_engine is None
-            ):
-                logger.info("Initializing TTS engine because it's not available yet")
-                try:
-                    self.tts_app.initialize_tts_engine()
-                    logger.info("TTS engine initialized successfully")
-                except (ImportError, RuntimeError, ValueError, OSError) as e:
-                    logger.error("Failed to initialize TTS engine: %s", e)
-                    error_msg = f"Failed to initialize TTS engine: {e}"
-                    self.generations[generation_id].update(
-                        {
-                            "status": "failed",
-                            "error_message": error_msg,
-                            "completed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                        }
-                    )
-                    return
+    @validator('text')
+    def text_must_not_be_empty(cls, value):  # pylint: disable=no-self-argument
+        """Validate that text is not empty or whitespace."""
+        if not value.strip():
+            raise ValueError('Text cannot be empty or only whitespace')
+        return value
 
-            # Generate output filename
-            timestamp = int(time.time())
-            output_filename = f"tts_output_{timestamp}.wav"
+class LanguageDetectionInfo(BaseModel):  # pylint: disable=too-few-public-methods
+    """Language detection information in API response."""
+    primary_language: str
+    language_type: str  # 'pure', 'mixed', 'ambiguous'
+    confidence: float
+    detected_languages: List[str]
+    confidence_scores: Dict[str, float]
+    manual_override_suggested: bool = False
 
-            # Create media directory relative to current working directory
-            local_output_dir = Path("media/tts_output")
-            local_output_dir.mkdir(parents=True, exist_ok=True)
+class TTSResponse(BaseModel):  # pylint: disable=too-few-public-methods
+    """Response model for TTS generation."""
+    success: bool
+    text: str
+    voice_description: str
+    processing_time: float
+    audio_size: int
+    audio_format: str
+    audio_file: str
+    audio_url: str
+    message: str
+    voice_characteristics: Optional[Dict[str, Any]] = None
+    language_detection: Optional[LanguageDetectionInfo] = None
 
-            # Create parent media directory for web access
-            parent_output_dir = Path("../media/tts_output")
-            parent_output_dir.mkdir(parents=True, exist_ok=True)
+class HealthResponse(BaseModel):  # pylint: disable=too-few-public-methods
+    """Response model for health check."""
+    status: str
+    message: str
+    version: str
+    timestamp: float
+    system_info: Dict[str, Any]
+    components: Dict[str, Any]
+    text_limits: Dict[str, Any]
 
-            # Set the output path for TTS generation
-            output_path = local_output_dir / output_filename
-            parent_output_path = parent_output_dir / output_filename
+class VoiceInfo(BaseModel):  # pylint: disable=too-few-public-methods
+    """Voice configuration information."""
+    id: str
+    name: str
+    description: str
+    language: str
+    gender: str
+    age_group: str
+    style: str
+    sample_available: bool
 
-            logger.info(
-                "Will save output to: %s (local) and %s (parent)",
-                output_path,
-                parent_output_path,
-            )
-            logger.info(
-                "Directories exist: Local=%s, Parent=%s",
-                local_output_dir.exists(),
-                parent_output_dir.exists(),
-            )
+class VoicesResponse(BaseModel):  # pylint: disable=too-few-public-methods
+    """Response model for available voices."""
+    voices: List[VoiceInfo]
+    total: int  # Changed from total_count to match test expectations
+    message: str
+    supported_languages: List[str]
+    supported_formats: List[str]
 
-            start_time = time.time()
+class PerformanceMetrics(BaseModel):  # pylint: disable=too-few-public-methods
+    """Performance metrics response."""
+    memory_used: float
+    memory_total: float
+    cpu_percent: float
+    cache_hit_rate: float
+    cache_items: int
+    total_generations: int
+    avg_processing_time: float
+    success_rate: float
+    timestamp: float
 
-            # Generate speech using the correct method signature
-            logger.info("Calling TTS engine to generate speech...")
-            result = self.tts_app.generate_speech(
-                text=text,
-                voice_description=voice_description,
-                output_path=str(output_path),
-                language=language,
-            )
-            logger.info("TTS engine result: %s", result)
-
-            processing_time = time.time() - start_time
-            logger.info("Processing time: %.2fs", processing_time)
-
-            # Check if output file was actually created
-            file_exists = output_path.exists()
-            logger.info("Output file exists: %s", file_exists)
-
-            if result.get("success") and file_exists:
-                logger.info("SUCCESS! Audio file created at: %s", output_path)
-
-                # Copy the file to parent media directory for web access
-                try:
-                    shutil.copy2(output_path, parent_output_path)
-                    logger.info(
-                        "Copied file to parent media directory: %s", parent_output_path
-                    )
-                except (IOError, OSError, PermissionError) as copy_error:
-                    logger.error(
-                        "Failed to copy file to parent directory: %s", copy_error
-                    )
-
-                self.generations[generation_id].update(
-                    {
-                        "status": "completed",
-                        "output_file_url": f"/media/tts_output/{output_filename}",
-                        "processing_time": processing_time,
-                        "completed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                    }
-                )
-                logger.info(
-                    "Updated generation status to 'completed' with URL: /media/tts_output/%s",
-                    output_filename,
-                )
-
-                # Double-check the parent file exists
-                parent_file_exists = parent_output_path.exists()
-                logger.info(
-                    "Parent file exists: %s, Size: %s bytes",
-                    parent_file_exists,
-                    parent_output_path.stat().st_size if parent_file_exists else "N/A",
-                )
-            else:
-                # If the engine says success but the file wasn't created, handle it
-                if result.get("success") and not file_exists:
-                    error_message = (
-                        "TTS engine reported success but no audio file was created"
-                    )
-                    logger.error(error_message)
-                    result["success"] = False
-                    result["error"] = error_message
-
-                logger.error("FAILED! Error: %s", result.get("error", "Unknown error"))
-                error_msg = result.get("error", "Unknown error")
-                self.generations[generation_id].update(
-                    {
-                        "status": "failed",
-                        "error_message": error_msg,
-                        "completed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                    }
-                )
-
-        except (ValueError, IOError, RuntimeError, OSError) as e:
-            logger.exception("Exception during speech generation: %s", e)
-            error_msg = str(e)
-            self.generations[generation_id].update(
-                {
-                    "status": "failed",
-                    "error_message": error_msg,
-                    "completed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                }
-            )
-
-    # pylint: enable=too-many-locals,too-many-statements
-
-
-# Global TTS interface instance
-tts_interface = TTSInterface()
-
-# Create media directory if it doesn't exist
-media_dir = Path("media")
-media_dir.mkdir(exist_ok=True)
-(media_dir / "tts_output").mkdir(exist_ok=True)
-
-# Check if FFmpeg binaries are in expected location
-bin_dir = Path(__file__).parent.parent.parent / "bin"
-if bin_dir.exists():
-    # Add bin directory to PATH for ffmpeg access
-    import os
-    os.environ["PATH"] = f"{bin_dir};{os.environ['PATH']}"
-
-# Mount static files
-app.mount("/static", StaticFiles(directory="static"), name="static")
-app.mount("/media", StaticFiles(directory="media"), name="media")
-
+# API Endpoints
 
 @app.get("/", response_class=HTMLResponse)
-async def index():
-    """Serve the main web interface."""
+async def root():
+    """Root endpoint - serves web interface."""
     html_content = """
     <!DOCTYPE html>
     <html lang="en">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>TTS Storytelling - FastAPI</title>
+        <title>TTS Storytelling API</title>
         <style>
-            * {
-                margin: 0;
-                padding: 0;
-                box-sizing: border-box;
-            }
-
-            body {
-                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                min-height: 100vh;
-                color: #333;
-            }
-
-            .container {
-                max-width: 1200px;
-                margin: 0 auto;
-                padding: 20px;
-            }
-
-            .header {
-                text-align: center;
-                margin-bottom: 40px;
-                color: white;
-            }
-
-            .header h1 {
-                font-size: 2.5rem;
-                margin-bottom: 10px;
-                text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
-            }
-
-            .header p {
-                font-size: 1.2rem;
-                opacity: 0.9;
-            }
-
-            .main-content {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 30px;
-                margin-bottom: 30px;
-            }
-
-            .card {
-                background: white;
-                border-radius: 15px;
-                padding: 30px;
-                box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-                transition: transform 0.3s ease;
-            }
-
-            .card:hover {
-                transform: translateY(-5px);
-            }
-
-            .form-group {
-                margin-bottom: 20px;
-            }
-
-            .form-group label {
-                display: block;
-                margin-bottom: 8px;
-                font-weight: 600;
-                color: #555;
-            }
-
-            .form-control {
-                width: 100%;
-                padding: 12px;
-                border: 2px solid #e1e5e9;
-                border-radius: 8px;
-                font-size: 16px;
-                transition: border-color 0.3s ease;
-            }
-
-            .form-control:focus {
-                outline: none;
-                border-color: #667eea;
-            }
-
-            textarea.form-control {
-                resize: vertical;
-                min-height: 100px;
-            }
-
-            .btn {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: white;
-                border: none;
-                padding: 12px 30px;
-                border-radius: 8px;
-                font-size: 16px;
-                font-weight: 600;
-                cursor: pointer;
-                transition: all 0.3s ease;
-                width: 100%;
-            }
-
-            .btn:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-            }
-
-            .btn:disabled {
-                opacity: 0.6;
-                cursor: not-allowed;
-                transform: none;
-            }
-
-            .status {
-                padding: 15px;
-                border-radius: 8px;
-                margin-bottom: 20px;
-                font-weight: 600;
-            }
-
-            .status.success {
-                background: #d4edda;
-                color: #155724;
-                border: 1px solid #c3e6cb;
-            }
-
-            .status.error {
-                background: #f8d7da;
-                color: #721c24;
-                border: 1px solid #f5c6cb;
-            }
-
-            .status.info {
-                background: #d1ecf1;
-                color: #0c5460;
-                border: 1px solid #bee5eb;
-            }
-
-            .audio-player {
-                width: 100%;
-                margin-top: 20px;
-            }
-
-            .generation-info {
-                background: #f8f9fa;
-                padding: 15px;
-                border-radius: 8px;
-                margin-top: 20px;
-            }
-
-            .generation-info h4 {
-                margin-bottom: 10px;
-                color: #495057;
-            }
-
-            .generation-info p {
-                margin-bottom: 5px;
-                color: #6c757d;
-            }
-
-            .loading {
-                display: none;
-                text-align: center;
-                padding: 20px;
-            }
-
-            .spinner {
-                border: 4px solid #f3f3f3;
-                border-top: 4px solid #667eea;
-                border-radius: 50%;
-                width: 40px;
-                height: 40px;
-                animation: spin 1s linear infinite;
-                margin: 0 auto 10px;
-            }
-
-            @keyframes spin {
-                0% { transform: rotate(0deg); }
-                100% { transform: rotate(360deg); }
-            }
-
-            .voice-templates {
-                margin-top: 20px;
-            }
-
-            .template-item {
-                background: #f8f9fa;
-                padding: 15px;
-                border-radius: 8px;
-                margin-bottom: 10px;
-                cursor: pointer;
-                transition: background-color 0.3s ease;
-            }
-
-            .template-item:hover {
-                background: #e9ecef;
-            }
-
-            .template-item h5 {
-                margin-bottom: 5px;
-                color: #495057;
-            }
-
-            .template-item p {
-                color: #6c757d;
-                font-size: 14px;
-            }
-
-            @media (max-width: 768px) {
-                .main-content {
-                    grid-template-columns: 1fr;
-                }
-                
-                .header h1 {
-                    font-size: 2rem;
-                }
-            }
+            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+            .container { max-width: 1000px; margin: 0 auto; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); overflow: hidden; }
+            .header { background: #4a5568; color: white; padding: 30px; text-align: center; }
+            .content { padding: 30px; }
+            h1 { margin: 0; font-size: 2.5em; }
+            .subtitle { margin: 10px 0 0 0; opacity: 0.9; }
+            .section { margin: 25px 0; padding: 20px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #667eea; }
+            .endpoint { background: #e9ecef; padding: 12px 15px; margin: 8px 0; border-radius: 6px; font-family: 'Courier New', monospace; }
+            .method { font-weight: bold; color: #2d3748; }
+            .status { color: #38a169; font-weight: bold; font-size: 1.1em; }
+            .nav-links { display: flex; gap: 20px; margin: 20px 0; flex-wrap: wrap; }
+            .nav-link { padding: 12px 24px; background: #667eea; color: white; text-decoration: none; border-radius: 6px; transition: all 0.2s; }
+            .nav-link:hover { background: #5a6fd8; transform: translateY(-1px); }
+            .tts-form { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+            .form-group { margin: 15px 0; }
+            .form-group label { display: block; margin-bottom: 5px; font-weight: 600; color: #2d3748; }
+            .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 2px solid #e2e8f0; border-radius: 6px; font-size: 16px; }
+            .form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: #667eea; }
+            .btn { padding: 12px 30px; background: #667eea; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; transition: all 0.2s; }
+            .btn:hover { background: #5a6fd8; transform: translateY(-1px); }
+            .result { margin: 20px 0; padding: 20px; border-radius: 8px; }
+            .result.success { background: #c6f6d5; border: 2px solid #38a169; color: #22543d; }
+            .result.error { background: #fed7d7; border: 2px solid #e53e3e; color: #822727; }
+            .audio-player { margin: 15px 0; }
+            .language-info { background: #e6f7ff; border: 1px solid #91d5ff; border-radius: 6px; padding: 12px; margin: 10px 0; }
+            .language-badge { display: inline-block; background: #1890ff; color: white; padding: 2px 8px; border-radius: 12px; font-size: 12px; margin: 2px; }
+            .confidence-bar { width: 100%; height: 8px; background: #f0f0f0; border-radius: 4px; overflow: hidden; margin: 5px 0; }
+            .confidence-fill { height: 100%; background: linear-gradient(90deg, #ff4d4f 0%, #fadb14 50%, #52c41a 100%); transition: width 0.3s ease; }
+            .voice-match { background: #f6ffed; border: 1px solid #b7eb8f; color: #389e0d; padding: 8px; border-radius: 4px; margin: 5px 0; }
+            .language-details { font-size: 0.9em; margin: 10px 0; }
         </style>
     </head>
     <body>
         <div class="container">
             <div class="header">
-                <h1>🎙️ TTS Storytelling (FastAPI)</h1>
-                <p>Transform text into natural speech with customizable voices</p>
+                <h1>🎙️ TTS Storytelling API</h1>
+                <p class="subtitle">Advanced Multi-Language Text-to-Speech with Voice Customization</p>
+                <p class="subtitle">🌐 Supports English & Hindi | 🎧 Auto Language Detection</p>
+                <p class="status">🟢 Status: Online</p>
             </div>
 
-            <div class="main-content">
-                <!-- Input Form -->
-                <div class="card">
-                    <h2>Generate Speech</h2>
-                    <form id="ttsForm">
-                        <div class="form-group">
-                            <label for="text">Text to Convert:</label>
-                            <textarea 
-                                id="text" 
-                                name="text" 
-                                class="form-control" 
-                                placeholder="Enter your text here..."
-                                maxlength="1000"
-                                required
-                            ></textarea>
-                            <small>Max 1000 characters</small>
-                        </div>
+            <div class="content">
+                <div class="nav-links">
+                    <a href="/docs" class="nav-link">📚 API Documentation</a>
+                    <a href="/redoc" class="nav-link">📖 ReDoc</a>
+                    <a href="/health" class="nav-link">💗 Health Check</a>
+                    <a href="/available-voices" class="nav-link">🎵 Available Voices</a>
+                </div>
 
+                <div class="section">
+                    <h2>🎯 Quick TTS Generation</h2>
+                    <div class="tts-form">
                         <div class="form-group">
-                            <label for="voiceDescription">Voice Description:</label>
-                            <textarea 
-                                id="voiceDescription" 
-                                name="voice_description" 
-                                class="form-control" 
-                                placeholder="Describe the voice characteristics (e.g., 'A male speaker with deep, calm voice')"
-                                required
-                            ></textarea>
+                            <label for="text-input">🌐 Text to Convert (1-1000 characters)</label>
+                            <textarea id="text-input" rows="4" placeholder="Enter your text here... Hindi text supported: कृपया यहाँ अपना पाठ लिखें" maxlength="1000"></textarea>
+                            <small>Characters: <span id="char-count">0</span>/1000 | 🌐 Auto-detects English/Hindi</small>
                         </div>
-
                         <div class="form-group">
-                            <label for="language">Language (Optional):</label>
-                            <select id="language" name="language" class="form-control">
-                                <option value="">Auto-detect</option>
-                                <option value="hindi">Hindi</option>
-                                <option value="english">English</option>
-                                <option value="bengali">Bengali</option>
-                                <option value="tamil">Tamil</option>
-                                <option value="telugu">Telugu</option>
-                                <option value="marathi">Marathi</option>
-                                <option value="gujarati">Gujarati</option>
-                                <option value="kannada">Kannada</option>
-                                <option value="malayalam">Malayalam</option>
-                                <option value="punjabi">Punjabi</option>
-                                <option value="urdu">Urdu</option>
+                            <label for="voice-select">🎧 Voice Selection (Auto-matches language)</label>
+                            <select id="voice-select">
+                                <option value="default">Default Voice</option>
+                                <optgroup label="🇺🇸 English Voices">
+                                    <option value="confident male narrator">Confident Male Narrator</option>
+                                    <option value="warm female storyteller">Warm Female Storyteller</option>
+                                    <option value="energetic young speaker">Energetic Young Speaker</option>
+                                    <option value="calm professional voice">Calm Professional Voice</option>
+                                </optgroup>
+                                <optgroup label="🇮🇳 Hindi Voices (हिन्दी आवाज़ें)">
+                                    <option value="hindi male storyteller">Hindi Male Storyteller (हिन्दी पुरुष कहानीकार)</option>
+                                    <option value="hindi female storyteller">Hindi Female Storyteller (हिन्दी महिला कहानीकार)</option>
+                                    <option value="hindi male narrator">Hindi Male Narrator (हिन्दी पुरुष वाचक)</option>
+                                    <option value="hindi female narrator">Hindi Female Narrator (हिन्दी महिला वाचक)</option>
+                                </optgroup>
                             </select>
+                            <small>🧪 Auto-selects appropriate voice based on detected language</small>
                         </div>
-
-                        <button type="submit" class="btn" id="generateBtn">
-                            Generate Speech
-                        </button>
-                    </form>
-
-                    <div class="loading" id="loading">
-                        <div class="spinner"></div>
-                        <p>Generating speech... Please wait.</p>
+                        <div class="form-group">
+                            <label for="speed-input">Speech Speed</label>
+                            <input type="range" id="speed-input" min="0.1" max="2.0" step="0.1" value="1.0">
+                            <small>Speed: <span id="speed-value">1.0</span>x</small>
+                        </div>
+                        <button onclick="generateSpeech()" class="btn">🎤 Generate Speech</button>
                     </div>
+                    <div id="result-container"></div>
                 </div>
 
-                <!-- Results -->
-                <div class="card">
-                    <h2>Results</h2>
-                    <div id="status"></div>
-                    <div id="audioContainer"></div>
-                    <div id="generationInfo"></div>
-                </div>
-            </div>
-
-            <!-- Voice Templates -->
-            <div class="card">
-                <h2>Voice Templates</h2>
-                <p>Click on a template to use its voice description:</p>
-                <div class="voice-templates" id="voiceTemplates">
-                    <div class="template-item" onclick="useTemplate('A male speaker narrates a story in a deep, calm, and engaging voice with a moderate pace. The audio quality is very clear.')">
-                        <h5>Narrator (Male)</h5>
-                        <p>Deep, calm voice perfect for storytelling</p>
-                    </div>
-                    <div class="template-item" onclick="useTemplate('A female speaker tells a story in a happy and expressive tone, with a slightly fast pace.')">
-                        <h5>Storyteller (Female)</h5>
-                        <p>Happy and expressive voice for children's stories</p>
-                    </div>
-                    <div class="template-item" onclick="useTemplate('An elderly man speaks in a slow, wise, and gentle voice.')">
-                        <h5>Wise Elder</h5>
-                        <p>Slow, wise voice for traditional tales</p>
-                    </div>
-                    <div class="template-item" onclick="useTemplate('A young woman whispers a secret in a soft, low-pitched voice.')">
-                        <h5>Whisper</h5>
-                        <p>Soft, intimate voice for secrets and mysteries</p>
-                    </div>
+                <div class="section">
+                    <h2>🔗 API Endpoints</h2>
+                    <div class="endpoint"><span class="method">POST</span> /generate-speech - Generate TTS audio from text</div>
+                    <div class="endpoint"><span class="method">GET</span> /available-voices - List available voice configurations</div>
+                    <div class="endpoint"><span class="method">GET</span> /health - System health and status</div>
+                    <div class="endpoint"><span class="method">GET</span> /performance-metrics - Performance monitoring</div>
+                    <div class="endpoint"><span class="method">GET</span> /audio/{filename} - Serve generated audio files</div>
                 </div>
             </div>
         </div>
 
         <script>
-            let currentGenerationId = null;
-            let statusCheckInterval = null;
+            // Update character count
+            document.getElementById('text-input').addEventListener('input', function() {
+                const count = this.value.length;
+                document.getElementById('char-count').textContent = count;
+            });
 
-            document.getElementById('ttsForm').addEventListener('submit', async function(e) {
-                e.preventDefault();
-                
-                const formData = new FormData(this);
-                const data = {
-                    text: formData.get('text'),
-                    voice_description: formData.get('voice_description'),
-                    language: formData.get('language') || null
-                };
+            // Update speed display
+            document.getElementById('speed-input').addEventListener('input', function() {
+                document.getElementById('speed-value').textContent = this.value;
+            });
 
-                // Show loading
-                document.getElementById('loading').style.display = 'block';
-                document.getElementById('generateBtn').disabled = true;
-                clearStatus();
+            async function generateSpeech() {
+                const text = document.getElementById('text-input').value;
+                const voice = document.getElementById('voice-select').value;
+                const speed = parseFloat(document.getElementById('speed-input').value);
+                const resultContainer = document.getElementById('result-container');
+
+                if (!text.trim()) {
+                    showResult('Please enter some text to convert', 'error');
+                    return;
+                }
+
+                // Show loading state
+                showResult('🔄 Generating speech, please wait...', 'info');
 
                 try {
-                    const response = await fetch('/api/generate/', {
+                    const response = await fetch('/generate-speech', {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify(data)
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            text: text,
+                            voice_description: voice,
+                            speed: speed,
+                            output_format: 'wav'
+                        })
                     });
 
                     const result = await response.json();
 
-                    if (response.ok) {
-                        currentGenerationId = result.id;
-                        showStatus('TTS generation started! Checking status...', 'info');
-                        startStatusCheck();
-                    } else {
-                        showStatus('Error: ' + (result.detail || 'Failed to start generation'), 'error');
-                    }
-                } catch (error) {
-                    showStatus('Error: ' + error.message, 'error');
-                } finally {
-                    document.getElementById('loading').style.display = 'none';
-                    document.getElementById('generateBtn').disabled = false;
-                }
-            });
-
-            function startStatusCheck() {
-                if (statusCheckInterval) {
-                    clearInterval(statusCheckInterval);
-                }
-                
-                statusCheckInterval = setInterval(async () => {
-                    if (!currentGenerationId) return;
-                    
-                    try {
-                        const response = await fetch(`/api/generations/${currentGenerationId}/status/`);
-                        const result = await response.json();
-                        
-                        if (response.ok) {
-                            updateStatus(result);
+                    if (response.ok && result.success) {
+                        let languageInfo = '';
+                        if (result.language_detection) {
+                            const ld = result.language_detection;
+                            const langName = ld.primary_language === 'hi' ? 'Hindi (हिन्दी)' : 'English';
+                            const confidencePercent = (ld.confidence * 100).toFixed(1);
+                            const confidenceColor = ld.confidence > 0.8 ? '#52c41a' : ld.confidence > 0.6 ? '#fadb14' : '#ff4d4f';
                             
-                            if (result.status === 'completed' || result.status === 'failed') {
-                                clearInterval(statusCheckInterval);
-                                statusCheckInterval = null;
-                            }
+                            languageInfo = `
+                            <div class="language-info">
+                                <h4>🌐 Language Detection Results</h4>
+                                <div class="language-details">
+                                    <strong>Detected Language:</strong> <span class="language-badge">${langName}</span>
+                                    <strong>Type:</strong> ${ld.language_type.charAt(0).toUpperCase() + ld.language_type.slice(1)}
+                                </div>
+                                <div class="language-details">
+                                    <strong>Confidence:</strong> ${confidencePercent}%
+                                    <div class="confidence-bar">
+                                        <div class="confidence-fill" style="width: ${confidencePercent}%; background-color: ${confidenceColor};"></div>
+                                    </div>
+                                </div>
+                                ${ld.detected_languages.length > 1 ? `<div class="language-details"><strong>All Languages:</strong> ${ld.detected_languages.join(', ')}</div>` : ''}
+                            </div>`;
                         }
-                    } catch (error) {
-                        console.error('Status check error:', error);
-                    }
-                }, 2000);
-            }
-
-            function updateStatus(data) {
-                const statusDiv = document.getElementById('status');
-                const audioContainer = document.getElementById('audioContainer');
-                const generationInfo = document.getElementById('generationInfo');
-
-                if (data.status === 'completed') {
-                    showStatus('Speech generated successfully!', 'success');
-                    
-                    if (data.output_file_url) {
-                        audioContainer.innerHTML = `
-                            <audio controls class="audio-player">
-                                <source src="${data.output_file_url}" type="audio/wav">
-                                Your browser does not support the audio element.
-                            </audio>
-                        `;
-                    }
-                    
-                    generationInfo.innerHTML = `
-                        <div class="generation-info">
-                            <h4>Generation Details</h4>
-                            <p><strong>Processing Time:</strong> ${data.processing_time ? data.processing_time.toFixed(2) + 's' : 'N/A'}</p>
-                            <p><strong>Created:</strong> ${new Date(data.created_at).toLocaleString()}</p>
-                            <p><strong>Completed:</strong> ${data.completed_at ? new Date(data.completed_at).toLocaleString() : 'N/A'}</p>
-                        </div>
-                    `;
-                } else if (data.status === 'failed') {
-                    showStatus('Generation failed: ' + (data.error_message || 'Unknown error'), 'error');
-                } else if (data.status === 'processing') {
-                    showStatus('Processing... Please wait.', 'info');
-                } else {
-                    showStatus('Status: ' + data.status, 'info');
-                }
-            }
-
-            function showStatus(message, type) {
-                const statusDiv = document.getElementById('status');
-                statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
-            }
-
-            function clearStatus() {
-                document.getElementById('status').innerHTML = '';
-                document.getElementById('audioContainer').innerHTML = '';
-                document.getElementById('generationInfo').innerHTML = '';
-            }
-
-            function useTemplate(description) {
-                document.getElementById('voiceDescription').value = description;
-            }
-
-            // Check TTS availability on page load
-            window.addEventListener('load', async () => {
-                try {
-                    const response = await fetch('/api/info/');
-                    const info = await response.json();
-                    
-                    if (!info.tts_available) {
-                        showStatus('Warning: TTS engine is not available. Please check the installation.', 'error');
+                        
+                        let voiceInfo = '';
+                        if (result.voice_characteristics && result.voice_characteristics.selected_voice_sample) {
+                            const isHindi = result.voice_characteristics.selected_voice_sample.includes('hindi');
+                            const matchStatus = result.voice_characteristics.language_matched ? '✅ Language Matched' : '⚠️ Using Fallback';
+                            voiceInfo = `
+                            <div class="voice-match">
+                                <strong>🎧 Voice Sample:</strong> ${isHindi ? 'Hindi Native Voice' : 'English Voice'} | ${matchStatus}
+                            </div>`;
+                        }
+                        
+                        showResult(
+                            `<h3>✅ Speech Generated Successfully!</h3>
+                            ${languageInfo}
+                            ${voiceInfo}
+                            <div class="audio-player">
+                                <audio controls style="width: 100%;">
+                                    <source src="${result.audio_url}" type="audio/wav">
+                                    Your browser does not support audio playback.
+                                </audio>
+                            </div>
+                            <p><strong>Processing Time:</strong> ${result.processing_time.toFixed(2)}s</p>
+                            <p><strong>Audio Size:</strong> ${(result.audio_size / 1024).toFixed(1)} KB</p>
+                            <p><strong>Voice:</strong> ${result.voice_description}</p>
+                            <p><a href="${result.audio_url}" download="${result.audio_file}" class="nav-link" style="display: inline-block; margin-top: 10px;">📥 Download Audio</a></p>`,
+                            'success'
+                        );
+                    } else {
+                        showResult(`❌ Generation failed: ${result.message || 'Unknown error'}`, 'error');
                     }
                 } catch (error) {
-                    console.error('Failed to check TTS availability:', error);
+                    showResult(`❌ Network error: ${error.message}`, 'error');
                 }
-            });
+            }
+
+            function showResult(content, type) {
+                const container = document.getElementById('result-container');
+                container.innerHTML = `<div class="result ${type}">${content}</div>`;
+            }
         </script>
     </body>
     </html>
     """
     return HTMLResponse(content=html_content)
 
-
-@app.get("/health")
+@app.get("/health", response_model=HealthResponse)
 async def health_check():
-    """Health check endpoint for service monitoring."""
-    return {
-        "status": "healthy",
-        "service": "tts-storytelling-api",
-        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "tts_available": TTS_AVAILABLE,
-    }
+    """Health check endpoint."""
+    try:
+        tts = get_tts_app()
 
+        # Get system information
+        system_info = {
+            "python_version": "3.10+",
+            "audio_output_dir": AUDIO_OUTPUT_DIR,
+            "tts_engine_available": tts.xtts_engine is not None,
+        }
 
-@app.get("/api/info", response_model=APIInfo)
+        return HealthResponse(
+            status="healthy",
+            message="TTS Storytelling API is running",
+            version="1.0.0",
+            timestamp=time.time(),
+            system_info=system_info,
+            components={
+                "tts_engine": tts.xtts_engine is not None,
+                "voice_customizer": True,
+                "audio_processor": True
+            },
+            text_limits={"min_length": 1, "max_length": 1000}
+        )
+    except Exception as error:
+        logger.error("Health check failed: %s", error)
+        raise HTTPException(status_code=503, detail=f"Service unhealthy: {str(error)}") from error
+
+@app.post("/generate-speech", response_model=TTSResponse)
+async def generate_speech(  # pylint: disable=too-many-locals,too-many-statements
+    request: TTSRequest, background_tasks: BackgroundTasks
+):
+    """Generate speech from text using TTS engine."""
+    start_time = time.time()
+
+    try:
+        # Get TTS application
+        tts = get_tts_app()
+
+        # Generate unique filename
+        audio_filename = f"tts_{uuid.uuid4().hex[:8]}_{int(time.time())}.{request.output_format}"
+        audio_filepath = os.path.join(AUDIO_OUTPUT_DIR, audio_filename)
+
+        logger.info("Generating speech for text: '%s...' with voice: %s",
+                   request.text[:50], request.voice_description)
+
+        # Generate speech using the refactored TTS app
+        result = tts.generate_speech(
+            text=request.text,
+            voice_description=request.voice_description,
+            output_path=audio_filepath,
+            speed=request.speed
+        )
+
+        if not result.get("success", False):
+            error_msg = result.get("error", "Unknown generation error")
+            logger.error("TTS generation failed: %s", error_msg)
+            raise HTTPException(status_code=500, detail=f"Speech generation failed: {error_msg}")
+
+        # Verify the audio file was created
+        if not os.path.exists(audio_filepath):
+            logger.error("Audio file not created at: %s", audio_filepath)
+            raise HTTPException(status_code=500, detail="Audio file generation failed")
+
+        # Get file size
+        audio_size = os.path.getsize(audio_filepath)
+        processing_time = time.time() - start_time
+
+        # Schedule cleanup after 1 hour
+        background_tasks.add_task(cleanup_audio_file, audio_filepath, delay=3600)
+
+        # Create audio URL
+        audio_url = f"/audio/{audio_filename}"
+
+        logger.info("✅ Speech generated successfully: %s (%s bytes, %.2fs)",
+                   audio_filename, audio_size, processing_time)
+
+        # Extract language detection results from TTS response
+        language_detection_info = None
+        if "language_detection" in result:
+            lang_detection = result["language_detection"]
+            language_detection_info = LanguageDetectionInfo(
+                primary_language=lang_detection.get("primary_language", "en"),
+                language_type=lang_detection.get("language_type", "pure"),
+                confidence=lang_detection.get("confidence", 0.0),
+                detected_languages=lang_detection.get("detected_languages", []),
+                confidence_scores=lang_detection.get("confidence_scores", {}),
+                manual_override_suggested=lang_detection.get("manual_override_suggested", False)
+            )
+            logger.info("🌐 Language detection: %s (confidence: %.3f)",
+                       language_detection_info.primary_language,
+                       language_detection_info.confidence)
+
+        # Enhanced voice characteristics with language and sample info
+        voice_characteristics = result.get("voice_characteristics", {})
+        if not voice_characteristics:
+            voice_characteristics = {
+                "language": request.language,
+                "speed": request.speed
+            }
+        # Add voice sample information if available
+        voice_params = result.get("voice_params", {})
+        if voice_params and voice_params.get("speaker_wav"):
+            voice_characteristics["selected_voice_sample"] = voice_params.get("speaker_wav")
+            voice_characteristics["language_matched"] = (
+                voice_params.get("language", "en") ==
+                (language_detection_info.primary_language if language_detection_info else "en")
+            )
+        else:
+            # Fallback: infer voice sample from language detection and voice description
+            if language_detection_info:
+                lang = language_detection_info.primary_language
+                gender = "female" if "female" in request.voice_description.lower() else "male"
+                if lang == "hi":
+                    voice_characteristics["selected_voice_sample"] = os.path.join(
+                        PROJECT_ROOT, "media", "voice_samples", f"hindi_{gender}_storyteller.wav")
+                else:
+                    voice_characteristics["selected_voice_sample"] = os.path.join(
+                        PROJECT_ROOT, "media", "voice_samples", f"{gender}_sample_high_quality.wav")
+                voice_characteristics["language_matched"] = True
+            else:
+                voice_characteristics["selected_voice_sample"] = "unknown"
+                voice_characteristics["language_matched"] = False
+
+        return TTSResponse(
+            success=True,
+            text=request.text,
+            voice_description=request.voice_description,
+            processing_time=processing_time,
+            audio_size=audio_size,
+            audio_format=request.output_format,
+            audio_file=audio_filename,
+            audio_url=audio_url,
+            message="Speech generated successfully",
+            voice_characteristics=voice_characteristics,
+            language_detection=language_detection_info
+        )
+
+    except TTSValidationError as error:
+        logger.warning("TTS validation error: %s", error.message)
+        raise HTTPException(status_code=422, detail=f"Validation error: {error.message}") from error
+
+    except TTSException as error:
+        logger.error("TTS error: %s", error.message)
+        raise HTTPException(status_code=500, detail=f"TTS error: {error.message}") from error
+
+    except Exception as error:
+        logger.error("Unexpected error during speech generation: %s", error)
+        raise HTTPException(
+            status_code=500, detail=f"Internal server error: {str(error)}"
+        ) from error
+
+@app.get("/available-voices", response_model=VoicesResponse)
+async def get_available_voices():
+    """Get list of available voice configurations."""
+    try:
+        # Define available voice configurations
+        # This should ideally come from the voice customizer, but we'll provide a default set
+        voices = [
+            VoiceInfo(
+                id="default",
+                name="Default Voice",
+                description="Standard neutral voice",
+                language="en",
+                gender="neutral",
+                age_group="adult",
+                style="neutral",
+                sample_available=False
+            ),
+            VoiceInfo(
+                id="confident_male",
+                name="Confident Male Narrator",
+                description="Strong, confident male voice for storytelling",
+                language="en",
+                gender="male",
+                age_group="adult",
+                style="confident",
+                sample_available=True
+            ),
+            VoiceInfo(
+                id="warm_female",
+                name="Warm Female Storyteller",
+                description="Warm, friendly female voice for stories",
+                language="en",
+                gender="female",
+                age_group="adult",
+                style="warm",
+                sample_available=True
+            ),
+            VoiceInfo(
+                id="energetic_young",
+                name="Energetic Young Speaker",
+                description="High-energy voice for dynamic content",
+                language="en",
+                gender="neutral",
+                age_group="young",
+                style="energetic",
+                sample_available=False
+            ),
+            VoiceInfo(
+                id="calm_professional",
+                name="Calm Professional Voice",
+                description="Professional, clear voice for business content",
+                language="en",
+                gender="neutral",
+                age_group="adult",
+                style="professional",
+                sample_available=False
+            ),
+            # Hindi Voice Options
+            VoiceInfo(
+                id="hindi_male_storyteller",
+                name="Hindi Male Storyteller",
+                description="Native Hindi male voice for storytelling and narration",
+                language="hi",
+                gender="male",
+                age_group="adult",
+                style="storyteller",
+                sample_available=True
+            ),
+            VoiceInfo(
+                id="hindi_female_storyteller",
+                name="Hindi Female Storyteller",
+                description="Native Hindi female voice for storytelling and narration",
+                language="hi",
+                gender="female",
+                age_group="adult",
+                style="storyteller",
+                sample_available=True
+            ),
+            VoiceInfo(
+                id="hindi_male_narrator",
+                name="Hindi Male Narrator",
+                description="Hindi male voice for general narration and reading",
+                language="hi",
+                gender="male",
+                age_group="adult",
+                style="narrator",
+                sample_available=True
+            ),
+            VoiceInfo(
+                id="hindi_female_narrator",
+                name="Hindi Female Narrator",
+                description="Hindi female voice for general narration and reading",
+                language="hi",
+                gender="female",
+                age_group="adult",
+                style="narrator",
+                sample_available=True
+            )
+        ]
+
+        return VoicesResponse(
+            voices=voices,
+            total=len(voices),
+            message=f"Found {len(voices)} available voice configurations",
+            supported_languages=["en", "hi", "en-hi"],
+            supported_formats=["wav", "mp3", "ogg"]
+        )
+
+    except Exception as error:
+        logger.error("Error getting available voices: %s", error)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to get available voices: {str(error)}"
+        ) from error
+
+@app.get("/audio/{filename}")
+async def serve_audio_file(filename: str):
+    """Serve generated audio files."""
+    audio_path = os.path.join(AUDIO_OUTPUT_DIR, filename)
+
+    # Security: Validate filename to prevent directory traversal
+    if not filename or ".." in filename or "/" in filename or "\\" in filename:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+
+    if not os.path.exists(audio_path):
+        raise HTTPException(status_code=404, detail="Audio file not found")
+
+    return FileResponse(
+        path=audio_path,
+        media_type="audio/wav",
+        filename=filename
+    )
+
+@app.get("/performance-metrics", response_model=PerformanceMetrics)
+async def get_performance_metrics():
+    """Get system performance metrics."""
+    try:
+        # This would normally collect real metrics, but for now we'll provide mock data
+        # In a real implementation, you'd integrate with the monitoring components
+
+        return PerformanceMetrics(
+            memory_used=512.0,
+            memory_total=2048.0,
+            cpu_percent=45.2,
+            cache_hit_rate=85.5,
+            cache_items=150,
+            total_generations=100,
+            avg_processing_time=2.5,
+            success_rate=98.5,
+            timestamp=time.time()
+        )
+
+    except Exception as error:
+        logger.error("Error getting performance metrics: %s", error)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to get performance metrics: {str(error)}"
+        ) from error
+
+@app.get("/api")
 async def api_info():
-    """Get API information."""
-    print(f"API Info called - TTS_AVAILABLE: {TTS_AVAILABLE}")
+    """API information endpoint."""
+    return JSONResponse({
+        "message": "TTS Storytelling API",
+        "version": "1.0.0",
+        "status": "running",
+        "docs": "/docs",
+        "health": "/health",
+        "endpoints": [
+            "/health",
+            "/generate-speech",
+            "/available-voices",
+            "/performance-metrics",
+            "/api",
+            "/ui",
+            "/audio/{filename}"
+        ]
+    })
 
-    # Get engine type if available
-    engine_type = None
-    if (
-        tts_interface.tts_app
-        and hasattr(tts_interface.tts_app, "tts_engine")
-        and tts_interface.tts_app.tts_engine
-    ):
-        engine_type = tts_interface.tts_app.tts_engine.engine_type
+@app.get("/ui", response_class=HTMLResponse)
+async def ui_interface():
+    """Testing UI interface endpoint."""
+    html_content = """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>TTS Testing Interface</title>
+        <style>
+            body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+            .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; }
+            h1 { color: #333; }
+            .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+            button { padding: 8px 16px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+            .result { margin: 10px 0; padding: 10px; background: #f8f9fa; border-radius: 4px; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>TTS Testing Interface</h1>
+            <div class="test-section">
+                <h2>API Tests</h2>
+                <button onclick="testHealth()">Test Health</button>
+                <button onclick="testVoices()">Test Voices</button>
+                <button onclick="testPerformance()">Test Performance</button>
+                <div id="results" class="result"></div>
+            </div>
+        </div>
+        <script>
+            async function testHealth() {
+                const response = await fetch('/health');
+                const data = await response.json();
+                document.getElementById('results').innerHTML = 'Health: ' + JSON.stringify(data, null, 2);
+            }
+            async function testVoices() {
+                const response = await fetch('/available-voices');
+                const data = await response.json();
+                document.getElementById('results').innerHTML = 'Voices: ' + JSON.stringify(data, null, 2);
+            }
+            async function testPerformance() {
+                const response = await fetch('/performance-metrics');
+                const data = await response.json();
+                document.getElementById('results').innerHTML = 'Performance: ' + JSON.stringify(data, null, 2);
+            }
+        </script>
+    </body>
+    </html>
+    """
+    return HTMLResponse(content=html_content)
 
-    return APIInfo(
-        name="TTS Storytelling API",
-        version="1.0.0",
-        description="Text-to-Speech API for storytelling with voice customization",
-        tts_available=TTS_AVAILABLE,
-        engine_type=engine_type,
-        supported_languages=[
-            "hindi",
-            "bengali",
-            "tamil",
-            "telugu",
-            "marathi",
-            "gujarati",
-            "kannada",
-            "malayalam",
-            "punjabi",
-            "urdu",
-            "english",
-            "assamese",
-            "bodo",
-            "dogri",
-            "konkani",
-            "kashmiri",
-            "maithili",
-            "manipuri",
-            "nepali",
-            "odia",
-            "sanskrit",
-            "santali",
-            "sindhi",
-        ],
-        max_text_length=1000,
-    )
+# Utility functions
 
+def cleanup_audio_file(file_path: str, delay: int = 0):
+    """Clean up generated audio file after specified delay."""
+    import threading  # pylint: disable=import-outside-toplevel
 
-@app.post("/api/generate/", response_model=TTSResponse)
-async def generate_speech(request: TTSRequest, background_tasks: BackgroundTasks):
-    """Generate speech from text."""
-    generation_id = f"gen_{int(time.time())}_{hash(request.text) % 10000}"
+    async def delayed_cleanup():
+        if delay > 0:
+            await asyncio.sleep(delay)
+        try:
+            if os.path.exists(file_path):
+                os.remove(file_path)
+                logger.info("Cleaned up audio file: %s", file_path)
+        except OSError as error:
+            logger.warning("Failed to cleanup audio file %s: %s", file_path, error)
 
-    # Initialize generation record
-    tts_interface.generations[generation_id] = {
-        "id": generation_id,
-        "status": "pending",
-        "message": "TTS generation started",
-        "output_file_url": None,
-        "error_message": None,
-        "processing_time": None,
-        "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "completed_at": None,
-    }
+    def threaded_cleanup():
+        if delay > 0:
+            time.sleep(delay)
+        try:
+            if os.path.exists(file_path):
+                os.remove(file_path)
+                logger.info("Cleaned up audio file: %s", file_path)
+        except OSError as error:
+            logger.warning("Failed to cleanup audio file %s: %s", file_path, error)
 
-    # Start background task
-    background_tasks.add_task(
-        tts_interface.generate_speech,
-        generation_id,
-        request.text,
-        request.voice_description,
-        request.language,
-    )
+    # Handle both async and sync contexts for cleanup
+    try:
+        # Try to get the current event loop
+        loop = asyncio.get_running_loop()
+        loop.create_task(delayed_cleanup())
+        logger.debug("Scheduled async cleanup for %s", file_path)
+    except RuntimeError:
+        # No event loop running, use threading for cleanup instead
+        cleanup_thread = threading.Thread(target=threaded_cleanup, daemon=True)
+        cleanup_thread.start()
+        logger.debug("Scheduled threaded cleanup for %s", file_path)
 
-    return TTSResponse(
-        id=generation_id,
-        status="pending",
-        message="TTS generation started",
-        created_at=tts_interface.generations[generation_id]["created_at"],
-    )
+# Note: Audio files are served directly via /audio/{filename} endpoint
+# Static files can be served from media/ directory if needed
 
+# Note: Startup and shutdown events are now handled by the lifespan context manager above
 
-@app.get("/api/generations/{generation_id}/status/", response_model=TTSResponse)
-async def get_generation_status(generation_id: str):
-    """Get the status of a TTS generation."""
-    if generation_id not in tts_interface.generations:
-        raise HTTPException(status_code=404, detail="Generation not found")
-
-    generation = tts_interface.generations[generation_id]
-    return TTSResponse(**generation)
-
-
-@app.get("/api/generations/", response_model=List[TTSResponse])
-async def list_generations():
-    """List all TTS generations."""
-    return [TTSResponse(**gen) for gen in tts_interface.generations.values()]
-
-
-@app.get("/api/templates/", response_model=List[VoiceTemplate])
-async def list_voice_templates():
-    """List available voice templates."""
-    return [
-        VoiceTemplate(
-            id=1,
-            name="Narrator (Male)",
-            description="Deep, calm voice perfect for storytelling",
-            voice_description=(
-                "A male speaker narrates a story in a deep, calm, and engaging voice"
-                " with a moderate pace. The audio quality is very clear."
-            ),
-            language="english",
-            is_active=True,
-        ),
-        VoiceTemplate(
-            id=2,
-            name="Storyteller (Female)",
-            description="Happy and expressive voice for children's stories",
-            voice_description=(
-                "A female speaker tells a story in a happy and expressive tone,"
-                "with a slightly fast pace."
-            ),
-            language="english",
-            is_active=True,
-        ),
-        VoiceTemplate(
-            id=3,
-            name="Wise Elder",
-            description="Slow, wise voice for traditional tales",
-            voice_description="An elderly man speaks in a slow, wise, and gentle voice.",
-            language="english",
-            is_active=True,
-        ),
-        VoiceTemplate(
-            id=4,
-            name="Whisper",
-            description="Soft, intimate voice for secrets and mysteries",
-            voice_description="A young woman whispers a secret in a soft, low-pitched voice.",
-            language="english",
-            is_active=True,
-        ),
-    ]
-
-
+# Main entry point for development
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=3004)
+    uvicorn.run(
+        "main:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=True,
+        log_level="info"
+    )

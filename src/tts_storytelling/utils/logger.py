@@ -1,339 +1,508 @@
 """
-Logger Utility - Comprehensive logging setup for TTS application.
+Centralized Logging Infrastructure
 
-This module provides advanced logging capabilities including file rotation,
-multiple log levels, and structured logging for the TTS storytelling application.
+Implements SF-004: Logging Infrastructure with structured logging,
+configurable levels, and log rotation following SOLID principles.
+
+References:
+- SF-004: Logging Infrastructure
+- TDD-2.0: Logging Architecture
 """
 
+import sys
+import json
 import logging
 import logging.handlers
-import sys
 from pathlib import Path
-from typing import Optional, Dict, Any
-import json
+from typing import Dict, Any, Optional
 from datetime import datetime
-
-# Global logger instance
-_global_logger = None
+from dataclasses import dataclass
 
 
+@dataclass
+class LoggingConfig:
+    """Configuration for logging system."""
+
+    # Basic Configuration
+    level: str = "INFO"
+    format_style: str = "structured"  # 'structured' or 'simple'
+    enable_console: bool = True
+    enable_file: bool = True
+
+    # File Configuration
+    log_dir: str = "logs"
+    log_filename: str = "tts_app.log"
+    max_file_size: str = "10MB"
+    backup_count: int = 5
+
+    # Component-specific Configuration
+    component_logs: Dict[str, str] = None
+
+    # Performance Configuration
+    buffer_size: int = 1000
+    flush_interval: float = 1.0
+
+    def __post_init__(self):
+        """Initialize component logs if not provided."""
+        if self.component_logs is None:
+            self.component_logs = {
+                "tts_engine": "tts_engine.log",
+                "voice_customizer": "voice_customizer.log",
+                "audio_processor": "audio_processor.log",
+                "web_interface": "web_interface.log",
+                "performance": "performance.log",
+                "errors": "errors.log",
+            }
+
+
+class StructuredFormatter(logging.Formatter):
+    """
+    Structured JSON formatter for logs.
+
+    Implements Single Responsibility Principle (SRP) by focusing
+    solely on log formatting.
+    """
+
+    def format(self, record: logging.LogRecord) -> str:
+        """
+        Format log record as structured JSON.
+
+        Args:
+            record: Log record to format
+
+        Returns:
+            str: Formatted JSON log entry
+        """
+        log_entry = {
+            "timestamp": datetime.fromtimestamp(record.created).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+            "module": record.module,
+            "function": record.funcName,
+            "line": record.lineno,
+            "thread": record.thread,
+            "process": record.process,
+        }
+
+        # Add exception information if present
+        if record.exc_info:
+            log_entry["exception"] = self.formatException(record.exc_info)
+
+        # Add extra fields
+        for key, value in record.__dict__.items():
+            if key not in [
+                "name",
+                "msg",
+                "args",
+                "levelname",
+                "levelno",
+                "pathname",
+                "filename",
+                "module",
+                "lineno",
+                "funcName",
+                "created",
+                "msecs",
+                "relativeCreated",
+                "thread",
+                "threadName",
+                "processName",
+                "process",
+                "exc_info",
+                "exc_text",
+                "stack_info",
+            ]:
+                log_entry[key] = value
+
+        return json.dumps(log_entry)
+
+
+class SimpleFormatter(logging.Formatter):
+    """
+    Simple formatter for human-readable logs.
+
+    Implements Single Responsibility Principle (SRP) by focusing
+    solely on simple log formatting.
+    """
+
+    def __init__(self):
+        """Initialize simple formatter."""
+        super().__init__(
+            fmt="%(asctime)s | %(levelname)-8s | %(name)-20s | %(message)s",
+            datefmt="%Y-%m-%d %H:%M:%S",
+        )
+
+
+class PerformanceLogFilter(logging.Filter):
+    """Filter for performance-related logs."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Filter performance logs."""
+        return (
+            hasattr(record, "performance")
+            or "performance" in record.getMessage().lower()
+        )
+
+
+class ErrorLogFilter(logging.Filter):
+    """Filter for error-related logs."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Filter error logs."""
+        return record.levelno >= logging.ERROR
+
+
+class ComponentLogManager:
+    """
+    Manager for component-specific logging.
+
+    Implements Single Responsibility Principle (SRP) by focusing
+    solely on component log management.
+    """
+
+    def __init__(self, config: LoggingConfig):
+        """
+        Initialize component log manager.
+
+        Args:
+            config: Logging configuration
+        """
+        self.config = config
+        self.component_loggers: Dict[str, logging.Logger] = {}
+        self._setup_component_loggers()
+
+    def get_component_logger(self, component: str) -> logging.Logger:
+        """
+        Get logger for specific component.
+
+        Args:
+            component: Component name
+
+        Returns:
+            logging.Logger: Component logger
+        """
+        if component not in self.component_loggers:
+            self._create_component_logger(component)
+
+        return self.component_loggers[component]
+
+    def _setup_component_loggers(self) -> None:
+        """Set up all component loggers."""
+        for component in self.config.component_logs:
+            self._create_component_logger(component)
+
+    def _create_component_logger(self, component: str) -> None:
+        """Create logger for specific component."""
+        logger = logging.getLogger(f"tts.{component}")
+        logger.setLevel(getattr(logging, self.config.level))
+
+        # Create component-specific file handler
+        log_file = Path(self.config.log_dir) / self.config.component_logs.get(
+            component, f"{component}.log"
+        )
+
+        file_handler = logging.handlers.RotatingFileHandler(
+            log_file,
+            maxBytes=self._parse_size(self.config.max_file_size),
+            backupCount=self.config.backup_count,
+        )
+
+        # Set formatter
+        if self.config.format_style == "structured":
+            formatter = StructuredFormatter()
+        else:
+            formatter = SimpleFormatter()
+
+        file_handler.setFormatter(formatter)
+
+        # Add component-specific filters
+        if component == "performance":
+            file_handler.addFilter(PerformanceLogFilter())
+        elif component == "errors":
+            file_handler.addFilter(ErrorLogFilter())
+
+        logger.addHandler(file_handler)
+        self.component_loggers[component] = logger
+
+    def _parse_size(self, size_str: str) -> int:
+        """Parse size string to bytes."""
+        size_str = size_str.upper()
+        if size_str.endswith("KB"):
+            return int(size_str[:-2]) * 1024
+        elif size_str.endswith("MB"):
+            return int(size_str[:-2]) * 1024 * 1024
+        elif size_str.endswith("GB"):
+            return int(size_str[:-2]) * 1024 * 1024 * 1024
+        else:
+            return int(size_str)
+
+
+class LoggingManager:
+    """
+    Centralized logging management system.
+
+    Implements Single Responsibility Principle (SRP) by focusing
+    solely on logging system management and Singleton Pattern
+    for centralized access.
+
+    Features:
+    - Structured and simple logging formats
+    - Component-specific loggers
+    - Configurable log levels and rotation
+    - Performance and error filtering
+    - Console and file output
+    """
+
+    _instance: Optional["LoggingManager"] = None
+    _initialized: bool = False
+
+    def __new__(cls, config: Optional[LoggingConfig] = None) -> "LoggingManager":
+        """Implement Singleton pattern."""
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+    def __init__(self, config: Optional[LoggingConfig] = None):
+        """
+        Initialize logging manager.
+
+        Args:
+            config: Logging configuration
+        """
+        if self._initialized:
+            return
+
+        self.config = config or LoggingConfig()
+        self.component_manager = ComponentLogManager(self.config)
+        self._setup_logging()
+        self._initialized = True
+
+    def setup_logger(
+        self, name: str, component: Optional[str] = None, level: Optional[str] = None
+    ) -> logging.Logger:
+        """
+        Set up logger with centralized configuration.
+
+        Args:
+            name: Logger name
+            component: Component name for component-specific logging
+            level: Optional log level override
+
+        Returns:
+            logging.Logger: Configured logger
+        """
+        if component:
+            return self.component_manager.get_component_logger(component)
+
+        logger = logging.getLogger(name)
+        logger.setLevel(getattr(logging, level or self.config.level))
+
+        # Prevent duplicate handlers
+        if logger.handlers:
+            return logger
+
+        # Console handler
+        if self.config.enable_console:
+            console_handler = logging.StreamHandler(sys.stdout)
+            console_handler.setLevel(getattr(logging, self.config.level))
+
+            if self.config.format_style == "structured":
+                console_formatter = StructuredFormatter()
+            else:
+                console_formatter = SimpleFormatter()
+
+            console_handler.setFormatter(console_formatter)
+            logger.addHandler(console_handler)
+
+        # File handler
+        if self.config.enable_file:
+            log_file = Path(self.config.log_dir) / self.config.log_filename
+
+            file_handler = logging.handlers.RotatingFileHandler(
+                log_file,
+                maxBytes=self._parse_size(self.config.max_file_size),
+                backupCount=self.config.backup_count,
+            )
+            file_handler.setLevel(getattr(logging, self.config.level))
+
+            if self.config.format_style == "structured":
+                file_formatter = StructuredFormatter()
+            else:
+                file_formatter = SimpleFormatter()
+
+            file_handler.setFormatter(file_formatter)
+            logger.addHandler(file_handler)
+
+        return logger
+
+    def get_component_logger(self, component: str) -> logging.Logger:
+        """
+        Get component-specific logger.
+
+        Args:
+            component: Component name
+
+        Returns:
+            logging.Logger: Component logger
+        """
+        return self.component_manager.get_component_logger(component)
+
+    def log_performance(
+        self, operation: str, duration: float, metadata: Optional[Dict[str, Any]] = None
+    ) -> None:
+        """
+        Log performance metrics.
+
+        Args:
+            operation: Operation name
+            duration: Operation duration in seconds
+            metadata: Additional metadata
+        """
+        perf_logger = self.get_component_logger("performance")
+
+        log_data = {
+            "operation": operation,
+            "duration_seconds": duration,
+            "performance": True,
+        }
+
+        if metadata:
+            log_data.update(metadata)
+
+        perf_logger.info("Performance metric", extra=log_data)
+
+    def log_error(
+        self, error: Exception, context: Optional[Dict[str, Any]] = None
+    ) -> None:
+        """
+        Log error with context.
+
+        Args:
+            error: Exception to log
+            context: Additional context
+        """
+        error_logger = self.get_component_logger("errors")
+
+        log_data = {"error_type": type(error).__name__, "error_message": str(error)}
+
+        if context:
+            log_data.update(context)
+
+        error_logger.error("Error occurred", extra=log_data, exc_info=error)
+
+    def update_log_level(self, level: str) -> None:
+        """
+        Update log level for all loggers.
+
+        Args:
+            level: New log level
+        """
+        self.config.level = level
+        log_level = getattr(logging, level)
+
+        # Update all component loggers
+        for logger in self.component_manager.component_loggers.values():
+            logger.setLevel(log_level)
+            for handler in logger.handlers:
+                handler.setLevel(log_level)
+
+    def _setup_logging(self) -> None:
+        """Set up basic logging configuration."""
+        # Create log directory
+        Path(self.config.log_dir).mkdir(parents=True, exist_ok=True)
+
+        # Configure root logger
+        logging.basicConfig(
+            level=getattr(logging, self.config.level),
+            format="%(asctime)s | %(levelname)-8s | %(name)-20s | %(message)s",
+            datefmt="%Y-%m-%d %H:%M:%S",
+        )
+
+    def _parse_size(self, size_str: str) -> int:
+        """Parse size string to bytes."""
+        size_str = size_str.upper()
+        if size_str.endswith("KB"):
+            return int(size_str[:-2]) * 1024
+        elif size_str.endswith("MB"):
+            return int(size_str[:-2]) * 1024 * 1024
+        elif size_str.endswith("GB"):
+            return int(size_str[:-2]) * 1024 * 1024 * 1024
+        else:
+            return int(size_str)
+
+
+# Factory functions for easy access
 def setup_logger(
-    name: str = "tts_storytelling",
-    level: str = "INFO",
-    log_file: Optional[Path] = None,
-    log_format: Optional[str] = None,
-    max_file_size: int = 10 * 1024 * 1024,  # 10MB
-    backup_count: int = 5,
-    console_output: bool = True,
+    name: str,
+    component: Optional[str] = None,
+    config: Optional[LoggingConfig] = None,
+    level: Optional[str] = None,
 ) -> logging.Logger:
     """
-    Set up comprehensive logging for the TTS application.
+    Set up logger with centralized configuration.
 
     Args:
         name: Logger name
-        level: Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
-        log_file: Path to log file (optional)
-        log_format: Custom log format (optional)
-        max_file_size: Maximum log file size in bytes
-        backup_count: Number of backup files to keep
-        console_output: Whether to output to console
+        component: Component name for component-specific logging
+        config: Optional logging configuration
+        level: Optional log level override
 
     Returns:
-        Configured logger instance
+        logging.Logger: Configured logger
     """
-    global _global_logger
-
-    if _global_logger is not None:
-        return _global_logger
-
-    # Create logger
-    logger = logging.getLogger(name)
-    logger.setLevel(getattr(logging, level.upper()))
-
-    # Clear existing handlers
-    logger.handlers.clear()
-
-    # Default format
-    if log_format is None:
-        log_format = (
-            "%(asctime)s - %(name)s - %(levelname)s - "
-            "%(filename)s:%(lineno)d - %(funcName)s - %(message)s"
-        )
-
-    formatter = logging.Formatter(log_format)
-
-    # Console handler
-    if console_output:
-        console_handler = logging.StreamHandler(sys.stdout)
-        console_handler.setLevel(getattr(logging, level.upper()))
-        console_handler.setFormatter(formatter)
-        logger.addHandler(console_handler)
-
-    # File handler with rotation
-    if log_file:
-        log_file = Path(log_file)
-        log_file.parent.mkdir(parents=True, exist_ok=True)
-
-        # Use RotatingFileHandler for automatic log rotation
-        file_handler = logging.handlers.RotatingFileHandler(
-            str(log_file),
-            maxBytes=max_file_size,
-            backupCount=backup_count,
-            encoding="utf-8",
-        )
-        file_handler.setLevel(getattr(logging, level.upper()))
-        file_handler.setFormatter(formatter)
-        logger.addHandler(file_handler)
-
-    # Prevent propagation to root logger
-    logger.propagate = False
-
-    _global_logger = logger
-
-    logger.info(f"Logger '{name}' initialized with level {level}")
-    if log_file:
-        logger.info(f"Log file: {log_file}")
-
-    return logger
+    manager = LoggingManager(config)
+    return manager.setup_logger(name, component, level)
 
 
-def get_logger(name: Optional[str] = None) -> logging.Logger:
+def get_component_logger(
+    component: str, config: Optional[LoggingConfig] = None
+) -> logging.Logger:
     """
-    Get the global logger instance.
+    Get component-specific logger.
 
     Args:
-        name: Logger name (optional, uses default if None)
+        component: Component name
+        config: Optional logging configuration
 
     Returns:
-        Logger instance
+        logging.Logger: Component logger
     """
-    if name is None:
-        name = "tts_storytelling"
-
-    return logging.getLogger(name)
+    manager = LoggingManager(config)
+    return manager.get_component_logger(component)
 
 
-class StructuredLogger:
+def log_performance(
+    operation: str,
+    duration: float,
+    metadata: Optional[Dict[str, Any]] = None,
+    config: Optional[LoggingConfig] = None,
+) -> None:
     """
-    Structured logger for JSON-formatted log entries.
-
-    Useful for log aggregation and analysis tools.
-    """
-
-    def __init__(self, logger: logging.Logger):
-        """
-        Initialize structured logger.
-
-        Args:
-            logger: Base logger instance
-        """
-        self.logger = logger
-
-    def log_event(
-        self, event_type: str, message: str, level: str = "INFO", **kwargs
-    ) -> None:
-        """
-        Log a structured event.
-
-        Args:
-            event_type: Type of event (e.g., 'tts_generation', 'voice_analysis')
-            message: Human-readable message
-            level: Log level
-            **kwargs: Additional structured data
-        """
-        log_entry = {
-            "timestamp": datetime.utcnow().isoformat(),
-            "event_type": event_type,
-            "message": message,
-            "level": level,
-            **kwargs,
-        }
-
-        log_method = getattr(self.logger, level.lower())
-        log_method(json.dumps(log_entry, ensure_ascii=False))
-
-    def log_tts_generation(
-        self,
-        text: str,
-        voice_description: str,
-        output_path: str,
-        duration: float,
-        success: bool,
-        error: Optional[str] = None,
-    ) -> None:
-        """
-        Log TTS generation event.
-
-        Args:
-            text: Input text (truncated for privacy)
-            voice_description: Voice description used
-            output_path: Output file path
-            duration: Generation duration in seconds
-            success: Whether generation was successful
-            error: Error message if failed
-        """
-        self.log_event(
-            event_type="tts_generation",
-            message=f"TTS generation {'completed' if success else 'failed'}",
-            level="INFO" if success else "ERROR",
-            text_preview=text[:100] + "..." if len(text) > 100 else text,
-            voice_description=voice_description,
-            output_path=output_path,
-            duration=duration,
-            success=success,
-            error=error,
-        )
-
-    def log_voice_analysis(
-        self, file_path: str, analysis_result: Dict[str, Any], success: bool
-    ) -> None:
-        """
-        Log voice analysis event.
-
-        Args:
-            file_path: Path to analyzed file
-            analysis_result: Analysis results
-            success: Whether analysis was successful
-        """
-        self.log_event(
-            event_type="voice_analysis",
-            message=f"Voice analysis {'completed' if success else 'failed'}",
-            level="INFO" if success else "ERROR",
-            file_path=file_path,
-            analysis_result=analysis_result,
-            success=success,
-        )
-
-    def log_performance_metric(
-        self,
-        metric_name: str,
-        value: float,
-        unit: str = "",
-        context: Optional[Dict[str, Any]] = None,
-    ) -> None:
-        """
-        Log performance metric.
-
-        Args:
-            metric_name: Name of the metric
-            value: Metric value
-            unit: Unit of measurement
-            context: Additional context
-        """
-        self.log_event(
-            event_type="performance_metric",
-            message=f"Performance metric: {metric_name} = {value}{unit}",
-            level="INFO",
-            metric_name=metric_name,
-            value=value,
-            unit=unit,
-            context=context or {},
-        )
-
-
-def log_function_call(func):
-    """
-    Decorator to log function calls with parameters and timing.
+    Log performance metrics.
 
     Args:
-        func: Function to decorate
-
-    Returns:
-        Decorated function
+        operation: Operation name
+        duration: Operation duration in seconds
+        metadata: Additional metadata
+        config: Optional logging configuration
     """
-
-    def wrapper(*args, **kwargs):
-        logger = get_logger()
-
-        # Log function call
-        logger.debug(f"Calling {func.__name__} with args={args}, kwargs={kwargs}")
-
-        try:
-            start_time = datetime.utcnow()
-            result = func(*args, **kwargs)
-            end_time = datetime.utcnow()
-
-            duration = (end_time - start_time).total_seconds()
-            logger.debug(f"{func.__name__} completed in {duration:.3f}s")
-
-            return result
-
-        except Exception as e:
-            logger.error(f"{func.__name__} failed with error: {e}")
-            raise
-
-    return wrapper
+    manager = LoggingManager(config)
+    manager.log_performance(operation, duration, metadata)
 
 
-def log_exceptions(logger_name: Optional[str] = None):
+def log_error(
+    error: Exception,
+    context: Optional[Dict[str, Any]] = None,
+    config: Optional[LoggingConfig] = None,
+) -> None:
     """
-    Decorator to log exceptions with full context.
+    Log error with context.
 
     Args:
-        logger_name: Logger name to use
-
-    Returns:
-        Decorator function
+        error: Exception to log
+        context: Additional context
+        config: Optional logging configuration
     """
-
-    def decorator(func):
-        def wrapper(*args, **kwargs):
-            logger = get_logger(logger_name)
-
-            try:
-                return func(*args, **kwargs)
-            except Exception as e:
-                logger.exception(f"Exception in {func.__name__}: {e}")
-                raise
-
-        return wrapper
-
-    return decorator
-
-
-def create_log_summary(log_file: Path) -> Dict[str, Any]:
-    """
-    Create a summary of log file contents.
-
-    Args:
-        log_file: Path to log file
-
-    Returns:
-        Dictionary with log summary
-    """
-    summary = {
-        "total_lines": 0,
-        "error_count": 0,
-        "warning_count": 0,
-        "info_count": 0,
-        "debug_count": 0,
-        "error_messages": [],
-        "warning_messages": [],
-    }
-
-    try:
-        with open(log_file, "r", encoding="utf-8") as f:
-            for line in f:
-                summary["total_lines"] += 1
-
-                if "ERROR" in line:
-                    summary["error_count"] += 1
-                    summary["error_messages"].append(line.strip())
-                elif "WARNING" in line:
-                    summary["warning_count"] += 1
-                    summary["warning_messages"].append(line.strip())
-                elif "INFO" in line:
-                    summary["info_count"] += 1
-                elif "DEBUG" in line:
-                    summary["debug_count"] += 1
-
-        # Limit message lists to prevent memory issues
-        summary["error_messages"] = summary["error_messages"][-10:]  # Last 10 errors
-        summary["warning_messages"] = summary["warning_messages"][
-            -10:
-        ]  # Last 10 warnings
-
-    except Exception as e:
-        summary["error"] = str(e)
-
-    return summary
+    manager = LoggingManager(config)
+    manager.log_error(error, context)

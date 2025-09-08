@@ -1,0 +1,3695 @@
+{
+  "created_at": "2025-09-03T07:25:14.497485",
+  "version": "1.0.0",
+  "models": {
+    "test_model_v1": {
+      "model_id": "test_model_v1",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-19T20:45:32.271557",
+      "updated_at": "2025-08-20T16:15:26.164678",
+      "status": "archived",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687029637": {
+      "model_id": "test_model_1755687029637",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-20T16:20:29.637680",
+      "updated_at": "2025-08-20T16:20:29.637680",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "neural_tts_v1": {
+      "model_id": "neural_tts_v1",
+      "name": "Neural TTS Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "neural_tts",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:20:29.650682",
+      "updated_at": "2025-08-20T16:20:29.650682",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural"
+      ],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "voice_clone_v1": {
+      "model_id": "voice_clone_v1",
+      "name": "Voice Cloning Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "voice_cloning",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:20:29.651690",
+      "updated_at": "2025-08-20T16:20:29.651690",
+      "status": "development",
+      "tags": [
+        "voice",
+        "cloning"
+      ],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687029662": {
+      "model_id": "test_model_1755687029662",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:20:29.662680",
+      "updated_at": "2025-08-20T16:20:29.663687",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687029674": {
+      "model_id": "test_model_1755687029674",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:20:29.675682",
+      "updated_at": "2025-08-20T16:20:29.677688",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687029688": {
+      "model_id": "test_model_1755687029688",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:20:29.689681",
+      "updated_at": "2025-08-20T16:20:29.689681",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687216466": {
+      "model_id": "test_model_1755687216466",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-20T16:23:36.466432",
+      "updated_at": "2025-08-20T16:23:36.466432",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687216478": {
+      "model_id": "test_model_1755687216478",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:23:36.478431",
+      "updated_at": "2025-08-20T16:23:36.480441",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687216488": {
+      "model_id": "test_model_1755687216488",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:23:36.488439",
+      "updated_at": "2025-08-20T16:23:36.492441",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687216501": {
+      "model_id": "test_model_1755687216501",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:23:36.502955",
+      "updated_at": "2025-08-20T16:23:36.502955",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687269265": {
+      "model_id": "test_model_1755687269265",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-20T16:24:29.265094",
+      "updated_at": "2025-08-20T16:24:29.265094",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687269279": {
+      "model_id": "test_model_1755687269279",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:24:29.280093",
+      "updated_at": "2025-08-20T16:24:29.281093",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687269292": {
+      "model_id": "test_model_1755687269292",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:24:29.292093",
+      "updated_at": "2025-08-20T16:24:29.296095",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687269306": {
+      "model_id": "test_model_1755687269306",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:24:29.307096",
+      "updated_at": "2025-08-20T16:24:29.307096",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687316212": {
+      "model_id": "test_model_1755687316212",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-20T16:25:16.212081",
+      "updated_at": "2025-08-20T16:25:16.212081",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687316233": {
+      "model_id": "test_model_1755687316233",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:25:16.234085",
+      "updated_at": "2025-08-20T16:25:16.235086",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687316245": {
+      "model_id": "test_model_1755687316245",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:25:16.245290",
+      "updated_at": "2025-08-20T16:25:16.251289",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687316267": {
+      "model_id": "test_model_1755687316267",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:25:16.267289",
+      "updated_at": "2025-08-20T16:25:16.267289",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687345999": {
+      "model_id": "test_model_1755687345999",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-20T16:25:45.999802",
+      "updated_at": "2025-08-20T16:25:45.999802",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687346020": {
+      "model_id": "test_model_1755687346020",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:25:46.020319",
+      "updated_at": "2025-08-20T16:25:46.021829",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687346038": {
+      "model_id": "test_model_1755687346038",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:25:46.038592",
+      "updated_at": "2025-08-20T16:25:46.045612",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687346061": {
+      "model_id": "test_model_1755687346061",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:25:46.061847",
+      "updated_at": "2025-08-20T16:25:46.061847",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687381930": {
+      "model_id": "test_model_1755687381930",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-20T16:26:21.930989",
+      "updated_at": "2025-08-20T16:26:21.930989",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687381945": {
+      "model_id": "test_model_1755687381945",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:26:21.945990",
+      "updated_at": "2025-08-20T16:26:21.947989",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687381958": {
+      "model_id": "test_model_1755687381958",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:26:21.958992",
+      "updated_at": "2025-08-20T16:26:21.966999",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687381976": {
+      "model_id": "test_model_1755687381976",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:26:21.976222",
+      "updated_at": "2025-08-20T16:26:21.976222",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687546767": {
+      "model_id": "test_model_1755687546767",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-20T16:29:06.767889",
+      "updated_at": "2025-08-20T16:29:06.767889",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687546782": {
+      "model_id": "test_model_1755687546782",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:29:06.782889",
+      "updated_at": "2025-08-20T16:29:06.785888",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687546797": {
+      "model_id": "test_model_1755687546797",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:29:06.797889",
+      "updated_at": "2025-08-20T16:29:06.805887",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1755687546817": {
+      "model_id": "test_model_1755687546817",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-20T16:29:06.817889",
+      "updated_at": "2025-08-20T16:29:06.817889",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756387167549": {
+      "model_id": "test_model_1756387167549",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-28T18:49:27.550461",
+      "updated_at": "2025-08-28T18:49:27.550461",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756387167562": {
+      "model_id": "test_model_1756387167562",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T18:49:27.562580",
+      "updated_at": "2025-08-28T18:49:27.565619",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756387167575": {
+      "model_id": "test_model_1756387167575",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T18:49:27.575780",
+      "updated_at": "2025-08-28T18:49:27.584433",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756387167594": {
+      "model_id": "test_model_1756387167594",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T18:49:27.595351",
+      "updated_at": "2025-08-28T18:49:27.595351",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756387677625": {
+      "model_id": "test_model_1756387677625",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-28T18:57:57.625104",
+      "updated_at": "2025-08-28T18:57:57.625104",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756387677645": {
+      "model_id": "test_model_1756387677645",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T18:57:57.646579",
+      "updated_at": "2025-08-28T18:57:57.649244",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756387677663": {
+      "model_id": "test_model_1756387677663",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T18:57:57.663142",
+      "updated_at": "2025-08-28T18:57:57.670697",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756387677689": {
+      "model_id": "test_model_1756387677689",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T18:57:57.689349",
+      "updated_at": "2025-08-28T18:57:57.689349",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756390370562": {
+      "model_id": "test_model_1756390370562",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-28T19:42:50.563103",
+      "updated_at": "2025-08-28T19:42:50.563103",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756390370992": {
+      "model_id": "test_model_1756390370992",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T19:42:50.993271",
+      "updated_at": "2025-08-28T19:42:50.993806",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756390371326": {
+      "model_id": "test_model_1756390371326",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T19:42:51.326289",
+      "updated_at": "2025-08-28T19:42:51.338061",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756390371779": {
+      "model_id": "test_model_1756390371779",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T19:42:51.779842",
+      "updated_at": "2025-08-28T19:42:51.779842",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756394367154": {
+      "model_id": "test_model_1756394367154",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-28T20:49:27.155126",
+      "updated_at": "2025-08-28T20:49:27.155126",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756394367168": {
+      "model_id": "test_model_1756394367168",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T20:49:27.169679",
+      "updated_at": "2025-08-28T20:49:27.173447",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756394367184": {
+      "model_id": "test_model_1756394367184",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T20:49:27.184068",
+      "updated_at": "2025-08-28T20:49:27.197281",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756394367205": {
+      "model_id": "test_model_1756394367205",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T20:49:27.205708",
+      "updated_at": "2025-08-28T20:49:27.205708",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756395766155": {
+      "model_id": "test_model_1756395766155",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-28T21:12:46.155317",
+      "updated_at": "2025-08-28T21:12:46.155317",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756395766171": {
+      "model_id": "test_model_1756395766171",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T21:12:46.171416",
+      "updated_at": "2025-08-28T21:12:46.176337",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756395766188": {
+      "model_id": "test_model_1756395766188",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T21:12:46.189576",
+      "updated_at": "2025-08-28T21:12:46.202306",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756395766213": {
+      "model_id": "test_model_1756395766213",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T21:12:46.213377",
+      "updated_at": "2025-08-28T21:12:46.213377",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756401544345": {
+      "model_id": "test_model_1756401544345",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-28T22:49:04.345598",
+      "updated_at": "2025-08-28T22:49:04.345598",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756401544368": {
+      "model_id": "test_model_1756401544368",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T22:49:04.369808",
+      "updated_at": "2025-08-28T22:49:04.374320",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756401544386": {
+      "model_id": "test_model_1756401544386",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T22:49:04.386223",
+      "updated_at": "2025-08-28T22:49:04.400570",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756401544426": {
+      "model_id": "test_model_1756401544426",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-28T22:49:04.426759",
+      "updated_at": "2025-08-28T22:49:04.426759",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756407361464": {
+      "model_id": "test_model_1756407361464",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-08-29T00:26:01.464734",
+      "updated_at": "2025-08-29T00:26:01.464734",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756407362203": {
+      "model_id": "test_model_1756407362203",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-29T00:26:02.203599",
+      "updated_at": "2025-08-29T00:26:02.208275",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756407362834": {
+      "model_id": "test_model_1756407362834",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-29T00:26:02.834351",
+      "updated_at": "2025-08-29T00:26:02.847720",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756407363314": {
+      "model_id": "test_model_1756407363314",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-08-29T00:26:03.314493",
+      "updated_at": "2025-08-29T00:26:03.314493",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756747163199": {
+      "model_id": "test_model_1756747163199",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-09-01T22:49:23.199972",
+      "updated_at": "2025-09-01T22:49:23.199972",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756747163954": {
+      "model_id": "test_model_1756747163954",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-09-01T22:49:23.954126",
+      "updated_at": "2025-09-01T22:49:23.959125",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756747164343": {
+      "model_id": "test_model_1756747164343",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-09-01T22:49:24.343752",
+      "updated_at": "2025-09-01T22:49:24.392267",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756747164633": {
+      "model_id": "test_model_1756747164633",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-09-01T22:49:24.633562",
+      "updated_at": "2025-09-01T22:49:24.633562",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756811597772": {
+      "model_id": "test_model_1756811597772",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-09-02T16:43:17.772758",
+      "updated_at": "2025-09-02T16:43:17.772758",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756811597789": {
+      "model_id": "test_model_1756811597789",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-09-02T16:43:17.789863",
+      "updated_at": "2025-09-02T16:43:17.795859",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756811597810": {
+      "model_id": "test_model_1756811597810",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-09-02T16:43:17.810395",
+      "updated_at": "2025-09-02T16:43:17.827834",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756811597836": {
+      "model_id": "test_model_1756811597836",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-09-02T16:43:17.836856",
+      "updated_at": "2025-09-02T16:43:17.836856",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756863751164": {
+      "model_id": "test_model_1756863751164",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-09-03T07:12:31.165602",
+      "updated_at": "2025-09-03T07:12:31.165602",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756863769897": {
+      "model_id": "test_model_1756863769897",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-09-03T07:12:49.897459",
+      "updated_at": "2025-09-03T07:12:49.903639",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756863770310": {
+      "model_id": "test_model_1756863770310",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-09-03T07:12:50.310502",
+      "updated_at": "2025-09-03T07:12:51.521624",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756863772192": {
+      "model_id": "test_model_1756863772192",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-09-03T07:12:52.192944",
+      "updated_at": "2025-09-03T07:12:52.192944",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756864514413": {
+      "model_id": "test_model_1756864514413",
+      "name": "Test TTS Model",
+      "version": "1.0.0",
+      "description": "Test model for TTS synthesis",
+      "model_type": "neural_tts",
+      "framework": "pytorch",
+      "created_by": "test_user",
+      "created_at": "2025-09-03T07:25:14.413899",
+      "updated_at": "2025-09-03T07:25:14.413899",
+      "status": "development",
+      "tags": [
+        "tts",
+        "neural",
+        "test"
+      ],
+      "metrics": {
+        "accuracy": 0.95,
+        "latency": 0.1
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756864514433": {
+      "model_id": "test_model_1756864514433",
+      "name": "Test Model",
+      "version": "1.0.0",
+      "description": "Updated test model",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-09-03T07:25:14.433314",
+      "updated_at": "2025-09-03T07:25:14.440327",
+      "status": "development",
+      "tags": [],
+      "metrics": {
+        "accuracy": 0.95,
+        "f1_score": 0.92
+      },
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756864514454": {
+      "model_id": "test_model_1756864514454",
+      "name": "Lifecycle Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-09-03T07:25:14.456335",
+      "updated_at": "2025-09-03T07:25:14.474867",
+      "status": "archived",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    },
+    "test_model_1756864514489": {
+      "model_id": "test_model_1756864514489",
+      "name": "Persistence Test Model",
+      "version": "1.0.0",
+      "description": "",
+      "model_type": "unknown",
+      "framework": "unknown",
+      "created_by": "unknown",
+      "created_at": "2025-09-03T07:25:14.491450",
+      "updated_at": "2025-09-03T07:25:14.491450",
+      "status": "development",
+      "tags": [],
+      "metrics": {},
+      "parameters": {},
+      "dependencies": [],
+      "model_path": null,
+      "config_path": null
+    }
+  },
+  "optimizations": [],
+  "versions": {
+    "test_model_v1": [
+      {
+        "model_id": "test_model_v1",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_v1",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-19T20:45:32.271557",
+          "updated_at": "2025-08-19T20:45:32.271557",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-19T20:45:32.271557",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687029637": [
+      {
+        "model_id": "test_model_1755687029637",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687029637",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-20T16:20:29.637680",
+          "updated_at": "2025-08-20T16:20:29.637680",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:20:29.637680",
+        "is_current": true
+      }
+    ],
+    "neural_tts_v1": [
+      {
+        "model_id": "neural_tts_v1",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "neural_tts_v1",
+          "name": "Neural TTS Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "neural_tts",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:20:29.650682",
+          "updated_at": "2025-08-20T16:20:29.650682",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural"
+          ],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:20:29.650682",
+        "is_current": true
+      }
+    ],
+    "voice_clone_v1": [
+      {
+        "model_id": "voice_clone_v1",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "voice_clone_v1",
+          "name": "Voice Cloning Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "voice_cloning",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:20:29.651690",
+          "updated_at": "2025-08-20T16:20:29.651690",
+          "status": "development",
+          "tags": [
+            "voice",
+            "cloning"
+          ],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:20:29.651690",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687029662": [
+      {
+        "model_id": "test_model_1755687029662",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687029662",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:20:29.662680",
+          "updated_at": "2025-08-20T16:20:29.663687",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:20:29.662680",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687029674": [
+      {
+        "model_id": "test_model_1755687029674",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687029674",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:20:29.675682",
+          "updated_at": "2025-08-20T16:20:29.677688",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:20:29.675682",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687029688": [
+      {
+        "model_id": "test_model_1755687029688",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687029688",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:20:29.689681",
+          "updated_at": "2025-08-20T16:20:29.689681",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:20:29.689681",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687216466": [
+      {
+        "model_id": "test_model_1755687216466",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687216466",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-20T16:23:36.466432",
+          "updated_at": "2025-08-20T16:23:36.466432",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:23:36.466432",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687216478": [
+      {
+        "model_id": "test_model_1755687216478",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687216478",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:23:36.478431",
+          "updated_at": "2025-08-20T16:23:36.480441",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:23:36.478431",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687216488": [
+      {
+        "model_id": "test_model_1755687216488",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687216488",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:23:36.488439",
+          "updated_at": "2025-08-20T16:23:36.492441",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:23:36.488439",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687216501": [
+      {
+        "model_id": "test_model_1755687216501",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687216501",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:23:36.502955",
+          "updated_at": "2025-08-20T16:23:36.502955",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:23:36.502955",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687269265": [
+      {
+        "model_id": "test_model_1755687269265",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687269265",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-20T16:24:29.265094",
+          "updated_at": "2025-08-20T16:24:29.265094",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:24:29.265094",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687269279": [
+      {
+        "model_id": "test_model_1755687269279",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687269279",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:24:29.280093",
+          "updated_at": "2025-08-20T16:24:29.281093",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:24:29.280093",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687269292": [
+      {
+        "model_id": "test_model_1755687269292",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687269292",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:24:29.292093",
+          "updated_at": "2025-08-20T16:24:29.296095",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:24:29.292093",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687269306": [
+      {
+        "model_id": "test_model_1755687269306",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687269306",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:24:29.307096",
+          "updated_at": "2025-08-20T16:24:29.307096",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:24:29.307096",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687316212": [
+      {
+        "model_id": "test_model_1755687316212",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687316212",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-20T16:25:16.212081",
+          "updated_at": "2025-08-20T16:25:16.212081",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:25:16.212081",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687316233": [
+      {
+        "model_id": "test_model_1755687316233",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687316233",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:25:16.234085",
+          "updated_at": "2025-08-20T16:25:16.235086",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:25:16.234085",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687316245": [
+      {
+        "model_id": "test_model_1755687316245",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687316245",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:25:16.245290",
+          "updated_at": "2025-08-20T16:25:16.251289",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:25:16.245290",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687316267": [
+      {
+        "model_id": "test_model_1755687316267",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687316267",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:25:16.267289",
+          "updated_at": "2025-08-20T16:25:16.267289",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:25:16.267289",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687345999": [
+      {
+        "model_id": "test_model_1755687345999",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687345999",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-20T16:25:45.999802",
+          "updated_at": "2025-08-20T16:25:45.999802",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:25:45.999802",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687346020": [
+      {
+        "model_id": "test_model_1755687346020",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687346020",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:25:46.020319",
+          "updated_at": "2025-08-20T16:25:46.021829",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:25:46.020319",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687346038": [
+      {
+        "model_id": "test_model_1755687346038",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687346038",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:25:46.038592",
+          "updated_at": "2025-08-20T16:25:46.045612",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:25:46.038592",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687346061": [
+      {
+        "model_id": "test_model_1755687346061",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687346061",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:25:46.061847",
+          "updated_at": "2025-08-20T16:25:46.061847",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:25:46.061847",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687381930": [
+      {
+        "model_id": "test_model_1755687381930",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687381930",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-20T16:26:21.930989",
+          "updated_at": "2025-08-20T16:26:21.930989",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:26:21.930989",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687381945": [
+      {
+        "model_id": "test_model_1755687381945",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687381945",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:26:21.945990",
+          "updated_at": "2025-08-20T16:26:21.947989",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:26:21.945990",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687381958": [
+      {
+        "model_id": "test_model_1755687381958",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687381958",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:26:21.958992",
+          "updated_at": "2025-08-20T16:26:21.966999",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:26:21.958992",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687381976": [
+      {
+        "model_id": "test_model_1755687381976",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687381976",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:26:21.976222",
+          "updated_at": "2025-08-20T16:26:21.976222",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:26:21.976222",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687546767": [
+      {
+        "model_id": "test_model_1755687546767",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687546767",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-20T16:29:06.767889",
+          "updated_at": "2025-08-20T16:29:06.767889",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:29:06.767889",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687546782": [
+      {
+        "model_id": "test_model_1755687546782",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687546782",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:29:06.782889",
+          "updated_at": "2025-08-20T16:29:06.785888",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:29:06.782889",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687546797": [
+      {
+        "model_id": "test_model_1755687546797",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687546797",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:29:06.797889",
+          "updated_at": "2025-08-20T16:29:06.805887",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:29:06.797889",
+        "is_current": true
+      }
+    ],
+    "test_model_1755687546817": [
+      {
+        "model_id": "test_model_1755687546817",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1755687546817",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-20T16:29:06.817889",
+          "updated_at": "2025-08-20T16:29:06.817889",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-20T16:29:06.817889",
+        "is_current": true
+      }
+    ],
+    "test_model_1756387167549": [
+      {
+        "model_id": "test_model_1756387167549",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756387167549",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-28T18:49:27.550461",
+          "updated_at": "2025-08-28T18:49:27.550461",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T18:49:27.550461",
+        "is_current": true
+      }
+    ],
+    "test_model_1756387167562": [
+      {
+        "model_id": "test_model_1756387167562",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756387167562",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T18:49:27.562580",
+          "updated_at": "2025-08-28T18:49:27.565619",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T18:49:27.562580",
+        "is_current": true
+      }
+    ],
+    "test_model_1756387167575": [
+      {
+        "model_id": "test_model_1756387167575",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756387167575",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T18:49:27.575780",
+          "updated_at": "2025-08-28T18:49:27.584433",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T18:49:27.575780",
+        "is_current": true
+      }
+    ],
+    "test_model_1756387167594": [
+      {
+        "model_id": "test_model_1756387167594",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756387167594",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T18:49:27.595351",
+          "updated_at": "2025-08-28T18:49:27.595351",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T18:49:27.595351",
+        "is_current": true
+      }
+    ],
+    "test_model_1756387677625": [
+      {
+        "model_id": "test_model_1756387677625",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756387677625",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-28T18:57:57.625104",
+          "updated_at": "2025-08-28T18:57:57.625104",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T18:57:57.625104",
+        "is_current": true
+      }
+    ],
+    "test_model_1756387677645": [
+      {
+        "model_id": "test_model_1756387677645",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756387677645",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T18:57:57.646579",
+          "updated_at": "2025-08-28T18:57:57.649244",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T18:57:57.646579",
+        "is_current": true
+      }
+    ],
+    "test_model_1756387677663": [
+      {
+        "model_id": "test_model_1756387677663",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756387677663",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T18:57:57.663142",
+          "updated_at": "2025-08-28T18:57:57.670697",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T18:57:57.663142",
+        "is_current": true
+      }
+    ],
+    "test_model_1756387677689": [
+      {
+        "model_id": "test_model_1756387677689",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756387677689",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T18:57:57.689349",
+          "updated_at": "2025-08-28T18:57:57.689349",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T18:57:57.689349",
+        "is_current": true
+      }
+    ],
+    "test_model_1756390370562": [
+      {
+        "model_id": "test_model_1756390370562",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756390370562",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-28T19:42:50.563103",
+          "updated_at": "2025-08-28T19:42:50.563103",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T19:42:50.563103",
+        "is_current": true
+      }
+    ],
+    "test_model_1756390370992": [
+      {
+        "model_id": "test_model_1756390370992",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756390370992",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T19:42:50.993271",
+          "updated_at": "2025-08-28T19:42:50.993806",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T19:42:50.993271",
+        "is_current": true
+      }
+    ],
+    "test_model_1756390371326": [
+      {
+        "model_id": "test_model_1756390371326",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756390371326",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T19:42:51.326289",
+          "updated_at": "2025-08-28T19:42:51.338061",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T19:42:51.326289",
+        "is_current": true
+      }
+    ],
+    "test_model_1756390371779": [
+      {
+        "model_id": "test_model_1756390371779",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756390371779",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T19:42:51.779842",
+          "updated_at": "2025-08-28T19:42:51.779842",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T19:42:51.779842",
+        "is_current": true
+      }
+    ],
+    "test_model_1756394367154": [
+      {
+        "model_id": "test_model_1756394367154",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756394367154",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-28T20:49:27.155126",
+          "updated_at": "2025-08-28T20:49:27.155126",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T20:49:27.155126",
+        "is_current": true
+      }
+    ],
+    "test_model_1756394367168": [
+      {
+        "model_id": "test_model_1756394367168",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756394367168",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T20:49:27.169679",
+          "updated_at": "2025-08-28T20:49:27.173447",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T20:49:27.169679",
+        "is_current": true
+      }
+    ],
+    "test_model_1756394367184": [
+      {
+        "model_id": "test_model_1756394367184",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756394367184",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T20:49:27.184068",
+          "updated_at": "2025-08-28T20:49:27.197281",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T20:49:27.184068",
+        "is_current": true
+      }
+    ],
+    "test_model_1756394367205": [
+      {
+        "model_id": "test_model_1756394367205",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756394367205",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T20:49:27.205708",
+          "updated_at": "2025-08-28T20:49:27.205708",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T20:49:27.205708",
+        "is_current": true
+      }
+    ],
+    "test_model_1756395766155": [
+      {
+        "model_id": "test_model_1756395766155",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756395766155",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-28T21:12:46.155317",
+          "updated_at": "2025-08-28T21:12:46.155317",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T21:12:46.155317",
+        "is_current": true
+      }
+    ],
+    "test_model_1756395766171": [
+      {
+        "model_id": "test_model_1756395766171",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756395766171",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T21:12:46.171416",
+          "updated_at": "2025-08-28T21:12:46.176337",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T21:12:46.171416",
+        "is_current": true
+      }
+    ],
+    "test_model_1756395766188": [
+      {
+        "model_id": "test_model_1756395766188",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756395766188",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T21:12:46.189576",
+          "updated_at": "2025-08-28T21:12:46.202306",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T21:12:46.189576",
+        "is_current": true
+      }
+    ],
+    "test_model_1756395766213": [
+      {
+        "model_id": "test_model_1756395766213",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756395766213",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T21:12:46.213377",
+          "updated_at": "2025-08-28T21:12:46.213377",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T21:12:46.213377",
+        "is_current": true
+      }
+    ],
+    "test_model_1756401544345": [
+      {
+        "model_id": "test_model_1756401544345",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756401544345",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-28T22:49:04.345598",
+          "updated_at": "2025-08-28T22:49:04.345598",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T22:49:04.345598",
+        "is_current": true
+      }
+    ],
+    "test_model_1756401544368": [
+      {
+        "model_id": "test_model_1756401544368",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756401544368",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T22:49:04.369808",
+          "updated_at": "2025-08-28T22:49:04.374320",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T22:49:04.369808",
+        "is_current": true
+      }
+    ],
+    "test_model_1756401544386": [
+      {
+        "model_id": "test_model_1756401544386",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756401544386",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T22:49:04.386223",
+          "updated_at": "2025-08-28T22:49:04.400570",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T22:49:04.386223",
+        "is_current": true
+      }
+    ],
+    "test_model_1756401544426": [
+      {
+        "model_id": "test_model_1756401544426",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756401544426",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-28T22:49:04.426759",
+          "updated_at": "2025-08-28T22:49:04.426759",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-28T22:49:04.426759",
+        "is_current": true
+      }
+    ],
+    "test_model_1756407361464": [
+      {
+        "model_id": "test_model_1756407361464",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756407361464",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-08-29T00:26:01.464734",
+          "updated_at": "2025-08-29T00:26:01.464734",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-29T00:26:01.464734",
+        "is_current": true
+      }
+    ],
+    "test_model_1756407362203": [
+      {
+        "model_id": "test_model_1756407362203",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756407362203",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-29T00:26:02.203599",
+          "updated_at": "2025-08-29T00:26:02.208275",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-29T00:26:02.203599",
+        "is_current": true
+      }
+    ],
+    "test_model_1756407362834": [
+      {
+        "model_id": "test_model_1756407362834",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756407362834",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-29T00:26:02.834351",
+          "updated_at": "2025-08-29T00:26:02.847720",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-29T00:26:02.834351",
+        "is_current": true
+      }
+    ],
+    "test_model_1756407363314": [
+      {
+        "model_id": "test_model_1756407363314",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756407363314",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-08-29T00:26:03.314493",
+          "updated_at": "2025-08-29T00:26:03.314493",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-08-29T00:26:03.314493",
+        "is_current": true
+      }
+    ],
+    "test_model_1756747163199": [
+      {
+        "model_id": "test_model_1756747163199",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756747163199",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-09-01T22:49:23.199972",
+          "updated_at": "2025-09-01T22:49:23.199972",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-01T22:49:23.199972",
+        "is_current": true
+      }
+    ],
+    "test_model_1756747163954": [
+      {
+        "model_id": "test_model_1756747163954",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756747163954",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-09-01T22:49:23.954126",
+          "updated_at": "2025-09-01T22:49:23.959125",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-01T22:49:23.954126",
+        "is_current": true
+      }
+    ],
+    "test_model_1756747164343": [
+      {
+        "model_id": "test_model_1756747164343",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756747164343",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-09-01T22:49:24.343752",
+          "updated_at": "2025-09-01T22:49:24.392267",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-01T22:49:24.343752",
+        "is_current": true
+      }
+    ],
+    "test_model_1756747164633": [
+      {
+        "model_id": "test_model_1756747164633",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756747164633",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-09-01T22:49:24.633562",
+          "updated_at": "2025-09-01T22:49:24.633562",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-01T22:49:24.633562",
+        "is_current": true
+      }
+    ],
+    "test_model_1756811597772": [
+      {
+        "model_id": "test_model_1756811597772",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756811597772",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-09-02T16:43:17.772758",
+          "updated_at": "2025-09-02T16:43:17.772758",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-02T16:43:17.772758",
+        "is_current": true
+      }
+    ],
+    "test_model_1756811597789": [
+      {
+        "model_id": "test_model_1756811597789",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756811597789",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-09-02T16:43:17.789863",
+          "updated_at": "2025-09-02T16:43:17.795859",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-02T16:43:17.789863",
+        "is_current": true
+      }
+    ],
+    "test_model_1756811597810": [
+      {
+        "model_id": "test_model_1756811597810",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756811597810",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-09-02T16:43:17.810395",
+          "updated_at": "2025-09-02T16:43:17.827834",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-02T16:43:17.810395",
+        "is_current": true
+      }
+    ],
+    "test_model_1756811597836": [
+      {
+        "model_id": "test_model_1756811597836",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756811597836",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-09-02T16:43:17.836856",
+          "updated_at": "2025-09-02T16:43:17.836856",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-02T16:43:17.836856",
+        "is_current": true
+      }
+    ],
+    "test_model_1756863751164": [
+      {
+        "model_id": "test_model_1756863751164",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756863751164",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-09-03T07:12:31.165602",
+          "updated_at": "2025-09-03T07:12:31.165602",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-03T07:12:31.165602",
+        "is_current": true
+      }
+    ],
+    "test_model_1756863769897": [
+      {
+        "model_id": "test_model_1756863769897",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756863769897",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-09-03T07:12:49.897459",
+          "updated_at": "2025-09-03T07:12:49.903639",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-03T07:12:49.897459",
+        "is_current": true
+      }
+    ],
+    "test_model_1756863770310": [
+      {
+        "model_id": "test_model_1756863770310",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756863770310",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-09-03T07:12:50.310502",
+          "updated_at": "2025-09-03T07:12:51.521624",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-03T07:12:50.310502",
+        "is_current": true
+      }
+    ],
+    "test_model_1756863772192": [
+      {
+        "model_id": "test_model_1756863772192",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756863772192",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-09-03T07:12:52.192944",
+          "updated_at": "2025-09-03T07:12:52.192944",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-03T07:12:52.192944",
+        "is_current": true
+      }
+    ],
+    "test_model_1756864514413": [
+      {
+        "model_id": "test_model_1756864514413",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756864514413",
+          "name": "Test TTS Model",
+          "version": "1.0.0",
+          "description": "Test model for TTS synthesis",
+          "model_type": "neural_tts",
+          "framework": "pytorch",
+          "created_by": "test_user",
+          "created_at": "2025-09-03T07:25:14.413899",
+          "updated_at": "2025-09-03T07:25:14.413899",
+          "status": "development",
+          "tags": [
+            "tts",
+            "neural",
+            "test"
+          ],
+          "metrics": {
+            "accuracy": 0.95,
+            "latency": 0.1
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-03T07:25:14.413899",
+        "is_current": true
+      }
+    ],
+    "test_model_1756864514433": [
+      {
+        "model_id": "test_model_1756864514433",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756864514433",
+          "name": "Test Model",
+          "version": "1.0.0",
+          "description": "Updated test model",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-09-03T07:25:14.433314",
+          "updated_at": "2025-09-03T07:25:14.440327",
+          "status": "development",
+          "tags": [],
+          "metrics": {
+            "accuracy": 0.95,
+            "f1_score": 0.92
+          },
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-03T07:25:14.433314",
+        "is_current": true
+      }
+    ],
+    "test_model_1756864514454": [
+      {
+        "model_id": "test_model_1756864514454",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756864514454",
+          "name": "Lifecycle Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-09-03T07:25:14.456335",
+          "updated_at": "2025-09-03T07:25:14.474867",
+          "status": "archived",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-03T07:25:14.456335",
+        "is_current": true
+      }
+    ],
+    "test_model_1756864514489": [
+      {
+        "model_id": "test_model_1756864514489",
+        "version": "1.0.0",
+        "metadata": {
+          "model_id": "test_model_1756864514489",
+          "name": "Persistence Test Model",
+          "version": "1.0.0",
+          "description": "",
+          "model_type": "unknown",
+          "framework": "unknown",
+          "created_by": "unknown",
+          "created_at": "2025-09-03T07:25:14.491450",
+          "updated_at": "2025-09-03T07:25:14.491450",
+          "status": "development",
+          "tags": [],
+          "metrics": {},
+          "parameters": {},
+          "dependencies": [],
+          "model_path": null,
+          "config_path": null
+        },
+        "created_at": "2025-09-03T07:25:14.491450",
+        "is_current": true
+      }
+    ]
+  }
+}

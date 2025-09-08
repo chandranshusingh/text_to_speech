@@ -33,6 +33,9 @@ logs/
 # Media files - keep directories but ignore contents
 media/*
 !media/.gitkeep
+!media/voice_samples/
+media/voice_samples/*
+!media/voice_samples/*.wav
 web_interface/media/*
 !web_interface/media/.gitkeep
 
@@ -97,7 +100,38 @@ models/*
 !output/example*.wav
 !web_interface/media/tts_output/example*.wav
 
-# Keep FFmpeg binaries if they're in use
-!ffmpeg.exe
-!ffplay.exe
-!ffprobe.exe
+# Keep FFmpeg binaries if they're in use  
+!bin/ffmpeg.exe
+!bin/ffplay.exe
+!bin/ffprobe.exe
+
+# Project-specific files to ignore
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# TTS-specific generated files
+media/audio/*.wav
+media/cache/*
+media/output/*
+!media/output/.gitkeep
+
+# Model registry cleanup (keep template but ignore test entries)
+model_registry/registry.json.backup
+model_registry/temp_*
+
+# Tools and scripts temp files
+tools/temp/*
+tools/cache/*
+
+# IDE and OS specific
+.vscode/
+.idea/
+*.code-workspace
+
+# Deployment and production files
+*.pid
+*.sock
+*.log.*
+production.env
