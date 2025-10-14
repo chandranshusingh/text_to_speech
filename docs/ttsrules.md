@@ -1,5 +1,16 @@
 # Cursor Rules for TTS Application - Focused Task-Driven Implementation
 
+## 🚨 **CRITICAL: NO UNNECESSARY DOCUMENTATION**
+
+### **Documentation Rules (MANDATORY)**
+- ❌ **NEVER create summary/guide documents** unless explicitly requested
+- ❌ **NO lengthy explanations or narrations** after completing tasks
+- ❌ **NO "benefits", "next steps", or marketing language**
+- ✅ **Keep responses SHORT** - just report what changed
+- ✅ **Create documentation ONLY when user asks**
+
+---
+
 ## 🎯 Project Context & TDD-First Approach
 
 **Text-to-Speech Module** - Systematic implementation of core TTS features using Test-Driven Development (TDD) with Python 3.8-3.10, multiple TTS engines (Coqui TTS, gTTS, pyttsx3), FastAPI web interface, and voice customization.

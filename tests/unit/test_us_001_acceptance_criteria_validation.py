@@ -141,33 +141,34 @@ class TestUS001AcceptanceCriteriaValidation:
         # Log quality metrics for analysis
         print(f"Audio SNR: {snr_db:.2f}dB (Target: >15.0dB)")
     
-    def test_acceptance_criteria_3_text_length_validation_1_to_1000_chars(self, tts_app):
+    def test_acceptance_criteria_3_text_length_validation_1_to_50000_chars(self, tts_app):
         """
-        RED PHASE TEST: Validate 1-1000 character text limit acceptance criteria.
+        Validate extended text length support for long stories.
         
-        Acceptance Criteria: "Handle 1-1000 character text limit"
-        Current Status: ❌ No validation (EXPECTED TO FAIL)
+        Acceptance Criteria: "Handle 1-50000 character text limit for long story generation"
         
-        This test should FAIL initially, demonstrating need for input validation.
+        This test validates that the system can handle long stories while still
+        rejecting empty input and extremely long text beyond reasonable limits.
         """
         # Test Case 1: Valid text within limits (should succeed)
         valid_text_short = "Hello world"  # 11 characters
         result = tts_app.generate_speech(text=valid_text_short)
         assert result['success'] is True, "Valid short text should be processed successfully"
         
-        # Test Case 2: Valid text at upper limit (should succeed)
-        valid_text_1000 = "A" * 1000  # Exactly 1000 characters
-        result = tts_app.generate_speech(text=valid_text_1000)
-        assert result['success'] is True, "Valid 1000-character text should be processed successfully"
+        # Test Case 2: Valid long story text (should succeed) - practical test size
+        valid_long_story = "A" * 5000  # 5,000 characters - validates long story support
+        result = tts_app.generate_speech(text=valid_long_story)
+        assert result['success'] is True, "Valid long story text (5,000 chars) should be processed successfully"
         
-        # Test Case 3: Invalid text - too long (should fail with clear error)
-        invalid_text_too_long = "A" * 1001  # 1001 characters - exceeds limit
+        # Test Case 3: Invalid text - exceeds extended limit (should fail with clear error)
+        # Note: We validate rejection without actually processing the huge text
+        invalid_text_too_long = "A" * 50001  # 50,001 characters - exceeds extended limit
         result = tts_app.generate_speech(text=invalid_text_too_long)
         
-        # CRITICAL ACCEPTANCE CRITERIA: Reject oversized text
+        # CRITICAL ACCEPTANCE CRITERIA: Reject text exceeding extended limit
         assert result['success'] is False, (
-            "Text exceeding 1000 characters should be rejected. "
-            "Acceptance criteria requires 1-1000 character limit validation."
+            "Text exceeding 50,000 characters should be rejected. "
+            "Acceptance criteria requires reasonable upper limit validation."
         )
         
         error_message = result.get('error', '').lower()

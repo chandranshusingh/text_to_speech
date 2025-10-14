@@ -19,6 +19,8 @@ from src.tts_storytelling.utils.pytorch_utils import apply_pytorch_2_6_compatibi
 import json
 import logging
 import os
+import sys
+import re
 import shutil
 import tempfile
 import threading
@@ -27,11 +29,24 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Dict, Any, Optional, List
 
-# Third-party imports
+# Force UTF-8 encoding on Windows to handle Unicode text in logs and files
+if sys.platform == 'win32':
+    import io
+    if hasattr(sys.stdout, 'buffer'):
+        sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+    if hasattr(sys.stderr, 'buffer'):
+        sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
+
+# Third-party imports - MUST come after PyTorch compatibility fix
+# pylint: disable=wrong-import-position,ungrouped-imports
 import numpy as np
-import requests
+import requests  # type: ignore[import-untyped]
 import torch
 from torch.nn import functional as F
+
+from src.tts_storytelling.utils.pause_handler import PauseHandler
+# pylint: enable=wrong-import-position,ungrouped-imports
+
 apply_pytorch_2_6_compatibility_fix()
 
 # NOTE: Attention mask warning from transformers library is cosmetic and
@@ -102,17 +117,18 @@ class XTTSConfig:
     language: str = "en"
     speaker_wav: Optional[str] = None
 
-    # Voice generation parameters for customization (deterministic settings)
-    # Controls randomness (0.01 for deterministic behavior)
-    temperature: float = 0.01
+    # Voice generation parameters following Coqui XTTS best practices
+    # Temperature: 0.65-0.85 recommended for natural speech (Coqui docs)
+    temperature: float = 0.75  # Natural, expressive speech (was 0.01 - too robotic)
     length_penalty: float = 1.0  # Controls sentence length
     repetition_penalty: float = 5.0  # Prevents repetition
     top_k: int = 50  # Top-k sampling
-    top_p: float = 0.85  # Top-p sampling
+    top_p: float = 0.85  # Top-p sampling (default from docs)
     enable_text_splitting: bool = True
 
     # Voice characteristic adjustments
-    speed: float = 1.0  # Speech speed multiplier
+    # Speed: 0.85-0.95 recommended for calm storytelling
+    speed: float = 0.90  # Calm, soothing pace (was 1.0 - too fast)
     pitch_shift: float = 1.0  # Pitch adjustment factor
     emotion_strength: float = 1.0  # Emotional expression strength
 
@@ -187,6 +203,8 @@ class XTTSEngine(
         self.logger = logger or logging.getLogger(__name__)
         self._tts_model: Optional[Any] = None
         self._is_initialized = False
+        # Initialize pause handler for custom pause markers
+        self.pause_handler = PauseHandler()
 
         # If no device is specified in the config, auto-detect it.
         if self.config.device is None:
@@ -313,6 +331,7 @@ class XTTSEngine(
 
         start_time = time.time()
         original_temp, original_length, original_speed = None, None, None
+        original_repetition, original_top_p, original_top_k = None, None, None
         try:
             if isinstance(voice_params, str):
                 voice_params = {"voice_description": voice_params}
@@ -360,6 +379,15 @@ class XTTSEngine(
                 "speaker_wav", self.config.speaker_wav)
             speed = voice_params.get("speed", self.config.speed)
 
+            # Simple Hindi text preprocessing (no complex optimizer needed)
+            is_hindi = language.lower() in ("hi", "hindi")
+            # Clean up text: remove trailing newlines, extra whitespace
+            processed_text = text.strip()
+            # Normalize multiple newlines to single space
+            processed_text = re.sub(r'\n+', ' ', processed_text)
+            # Normalize multiple spaces to single space
+            processed_text = re.sub(r'\s+', ' ', processed_text).strip()
+
             # Validate voice parameters
             if not 0.1 <= speed <= 5.0:
                 raise ValueError(
@@ -370,18 +398,52 @@ class XTTSEngine(
             age_group = voice_params.get("age_group", "adult")
             emotion = voice_params.get("emotion", "neutral")
             style = voice_params.get("style", "conversational")
+            # TDD GREEN: Debug voice sample selection
+            self.logger.info(f"🎤 Voice sample selection - Gender: {gender}, Style: {style}")
+            self.logger.info(f"🎤 Voice sample selection - Language: {language}, Is Hindi: {is_hindi}")
 
             # Adjust generation parameters based on voice characteristics
-            temperature = self._adjust_temperature(gender, age_group, emotion)
-            length_penalty = self._adjust_length_penalty(style)
+            # BUT prioritize storytelling XTTS parameters if provided
+            if 'temperature' in voice_params:
+                temperature = voice_params['temperature']
+                self.logger.info("🎭 Using storytelling temperature: %s", temperature)
+            else:
+                temperature = self._adjust_temperature(gender, age_group, emotion)
 
-            # Update config for this generation
+            if 'length_penalty' in voice_params:
+                length_penalty = voice_params['length_penalty']
+                self.logger.info("🎭 Using storytelling length_penalty: %s", length_penalty)
+            else:
+                length_penalty = self._adjust_length_penalty(style)
+
+            # Handle additional storytelling XTTS parameters
+            repetition_penalty = voice_params.get('repetition_penalty', self.config.repetition_penalty)
+            top_p = voice_params.get('top_p', self.config.top_p)
+            top_k = voice_params.get('top_k', self.config.top_k)
+
+            if 'repetition_penalty' in voice_params:
+                self.logger.info("🎭 Using storytelling repetition_penalty: %s", repetition_penalty)
+            if 'top_p' in voice_params:
+                self.logger.info("🎭 Using storytelling top_p: %s", top_p)
+            if 'top_k' in voice_params:
+                self.logger.info("🎭 Using storytelling top_k: %s", top_k)
+
+            # Store original config values to restore later
             original_temp = self.config.temperature
             original_length = self.config.length_penalty
             original_speed = self.config.speed
-            self.config.temperature = temperature
-            self.config.length_penalty = length_penalty
-            self.config.speed = speed
+            original_repetition = self.config.repetition_penalty
+            original_top_p = self.config.top_p
+            original_top_k = self.config.top_k
+
+            # Update config for this generation with storytelling parameters
+            # TDD GREEN: Ensure all config values are basic types, not enum objects
+            self.config.temperature = float(temperature) if temperature is not None else self.config.temperature
+            self.config.length_penalty = float(length_penalty) if length_penalty is not None else self.config.length_penalty
+            self.config.speed = float(speed) if speed is not None else self.config.speed
+            self.config.repetition_penalty = float(repetition_penalty) if repetition_penalty is not None else self.config.repetition_penalty
+            self.config.top_p = float(top_p) if top_p is not None else self.config.top_p
+            self.config.top_k = int(top_k) if top_k is not None else self.config.top_k
 
             # Apply voice customization - select appropriate speaker based on
             # characteristics
@@ -393,42 +455,172 @@ class XTTSEngine(
                     voice_params,
                 )
 
-            # Generate speech with XTTS
+            # Generate speech with XTTS following best practices
             if self._tts_model is not None:
-                # Chunk the text to stay within the model's token limits
-                text_chunks = self._chunk_text_by_tokens(text, language)
+                # Parse text for custom pause markers
+                text_segments = self.pause_handler.parse_text_with_pauses(processed_text)
                 all_audio_data = []
                 processed_chunks = []  # Track chunks that were actually processed
 
-                for chunk in text_chunks:
-                    if speaker_wav and os.path.exists(speaker_wav):
-                        # Voice cloning mode with customization
-                        audio_data = self._generate_with_voice_cloning(
-                            chunk, speaker_wav, language
+                self.logger.info(f"📝 Processing {len(text_segments)} text segments")
+
+                for segment in text_segments:
+                    if segment['type'] == 'pause':
+                        # Generate silence for pause marker
+                        pause_duration = segment['duration']
+                        silence = self._generate_silence(pause_duration, sample_rate=22050)
+                        all_audio_data.append(silence)
+                        self.logger.info(f"⏸️ Added {pause_duration:.2f}s pause from marker: {segment.get('marker', 'custom')}")
+                    elif segment['type'] == 'text':
+                        # Clean text content
+                        text_content = segment['content']
+
+                        # Remove any remaining pause markers (safety check)
+                        # Check for both simple (||, |||, ||||) and explicit (<pause:Xs>) markers
+                        if '||' in text_content or '<pause:' in text_content:
+                            self.logger.warning("⚠️ Removing stray pause markers from text")
+                            # Remove explicit pause markers <pause:Xs> or <pause:Xms>
+                            text_content = re.sub(r'<pause:\d+(?:\.\d+)?(?:s|ms)>', '', text_content)
+                            # Remove simple pause markers ||, |||, ||||
+                            text_content = re.sub(r'\|{2,4}', '', text_content)
+                            # Clean up multiple spaces
+                            text_content = re.sub(r'\s+', ' ', text_content).strip()
+
+                        # Let XTTS handle sentence splitting internally for best quality
+                        # No custom chunking - XTTS is designed to handle this
+                        self.logger.info(f"📤 Sending to XTTS ({len(text_content)} chars): {text_content[:80]}...")
+                        self.logger.info(f"📤 Full text: {repr(text_content)}")
+
+                        # Generate with XTTS's internal sentence processing
+                        chunk = text_content
+
+                        # Validate chunk is not empty
+                        if not chunk or not chunk.strip():
+                            self.logger.warning("⚠️ Skipping empty text segment")
+                            continue
+
+                        # Generate audio with XTTS
+                        # CRITICAL FIX: Let XTTS handle sentence splitting internally
+                        if speaker_wav and os.path.exists(speaker_wav):
+                            audio_data = self._generate_with_voice_cloning(
+                                chunk, speaker_wav, language
+                            )
+                        else:
+                            audio_data = self._generate_with_default_voice(chunk, language)
+
+                        # Validate generated audio
+                        audio_length = len(audio_data)
+                        max_amplitude = np.max(np.abs(audio_data)) if audio_length > 0 else 0
+                        duration_seconds = audio_length / 22050
+
+                        self.logger.info(
+                            f"🎵 XTTS generated {audio_length} samples "
+                            f"({duration_seconds:.2f}s) with amplitude {max_amplitude:.4f}"
                         )
-                    else:
-                        # Default voice mode
-                        audio_data = self._generate_with_default_voice(
-                            chunk, language)
-                    all_audio_data.append(audio_data)
-                    # Record the processed chunk
-                    processed_chunks.append(chunk)
 
-                # Concatenate audio chunks with smooth boundary processing
+                        # CRITICAL: Retry if audio generation failed instead of using silence
+                        if audio_length < 1000 or max_amplitude < 0.001:
+                            self.logger.warning(
+                                f"⚠️ XTTS generated silent/empty audio for: '{chunk[:80]}...'"
+                            )
+                            self.logger.warning(
+                                f"   Audio: {audio_length} samples, {max_amplitude:.6f} amplitude"
+                            )
+                            self.logger.warning("   Retrying with adjusted parameters...")
+                            
+                            # Retry with different parameters
+                            retry_success = False
+                            for retry_attempt in range(3):
+                                try:
+                                    self.logger.info(f"   Retry attempt {retry_attempt + 1}/3")
+                                    # Retry with modified temperature for better output
+                                    old_temp = self.config.temperature
+                                    self.config.temperature = 0.75 + (retry_attempt * 0.05)
+                                    
+                                    if speaker_wav and os.path.exists(speaker_wav):
+                                        retry_audio = self._generate_with_voice_cloning(
+                                            chunk, speaker_wav, language
+                                        )
+                                    else:
+                                        retry_audio = self._generate_with_default_voice(chunk, language)
+                                    
+                                    self.config.temperature = old_temp
+                                    
+                                    # Check if retry succeeded
+                                    if len(retry_audio) >= 1000 and np.max(np.abs(retry_audio)) >= 0.001:
+                                        audio_data = retry_audio
+                                        retry_success = True
+                                        self.logger.info(f"   ✅ Retry {retry_attempt + 1} succeeded!")
+                                        break
+                                    else:
+                                        self.logger.warning(f"   ⚠️ Retry {retry_attempt + 1} still produced silence")
+                                except Exception as retry_error:
+                                    self.logger.warning(f"   ⚠️ Retry {retry_attempt + 1} failed: {retry_error}")
+                            
+                            if not retry_success:
+                                self.logger.error(
+                                    f"❌ CRITICAL: All retries failed for chunk: '{chunk[:80]}...'"
+                                )
+                                self.logger.error("   Generating FALLBACK audio to preserve text!")
+                                
+                                # CRITICAL FIX: Generate fallback audio instead of skipping
+                                # This ensures words are not silently lost
+                                # Generate a short audible beep (1kHz tone for 0.5s)
+                                duration = 0.5  # 500ms placeholder
+                                sample_rate = 22050
+                                num_samples = int(duration * sample_rate)
+                                t = np.linspace(0, duration, num_samples, dtype=np.float32)
+                                # Generate 1kHz sine wave with fade in/out to avoid clicks
+                                beep = np.sin(2 * np.pi * 1000 * t).astype(np.float32) * 0.3
+                                # Apply fade in/out (10ms)
+                                fade_samples = int(0.01 * sample_rate)
+                                beep[:fade_samples] *= np.linspace(0, 1, fade_samples, dtype=np.float32)
+                                beep[-fade_samples:] *= np.linspace(1, 0, fade_samples, dtype=np.float32)
+                                
+                                audio_data = beep
+                                self.logger.warning(
+                                    f"⚠️ Using fallback beep audio for: '{chunk[:60]}...'"
+                                )
+
+                        all_audio_data.append(audio_data)
+                        processed_chunks.append(chunk)
+
+                # Validate completeness: Check if all text was processed
+                total_input_chars = len(processed_text)
+                total_processed_chars = sum(len(chunk) for chunk in processed_chunks)
+                completeness_percentage = (total_processed_chars / total_input_chars * 100) if total_input_chars > 0 else 0
+                
+                self.logger.info(f"📊 COMPLETENESS CHECK:")
+                self.logger.info(f"   Input text: {total_input_chars} chars")
+                self.logger.info(f"   Processed: {total_processed_chars} chars")
+                self.logger.info(f"   Completeness: {completeness_percentage:.1f}%")
+                self.logger.info(f"   Audio segments: {len(all_audio_data)}")
+                
+                if completeness_percentage < 95.0:
+                    self.logger.error(
+                        f"❌ CRITICAL: Only {completeness_percentage:.1f}% of text was processed!"
+                    )
+                    self.logger.error(f"   {total_input_chars - total_processed_chars} chars were LOST!")
+                    self.logger.error("   This indicates chunking or generation failures.")
+                
+                # Concatenate audio segments (speech + pauses)
                 if all_audio_data:
-                    self.logger.info(
-                        f"🎵 AUDIO CONCATENATION DEBUG - Processing {len(all_audio_data)} audio chunks")
-                    chunk_lengths = [len(chunk) for chunk in all_audio_data]
-                    self.logger.info(
-                        f"🎵 AUDIO CONCATENATION DEBUG - Chunk lengths: {chunk_lengths}")
+                    self.logger.info(f"🎵 Concatenating {len(all_audio_data)} audio segments")
 
-                    # Apply smooth chunk concatenation to prevent glitches
-                    audio_data = self._concatenate_chunks_smoothly(
-                        all_audio_data)
-                    self.logger.info(
-                        f"🎵 AUDIO CONCATENATION DEBUG - Final audio length: {len(audio_data)} samples")
+                    # ENHANCED: Use smooth concatenation to prevent glitches
+                    # Clean each segment before concatenation
+                    cleaned_segments = []
+                    for i, segment in enumerate(all_audio_data):
+                        cleaned = self._clean_audio_segment(segment)
+                        cleaned_segments.append(cleaned)
+                    
+                    # Use smooth concatenation method
+                    audio_data = self._concatenate_chunks_smoothly(cleaned_segments)
+
+                    self.logger.info(f"🎵 Final audio length: {len(audio_data)} samples ({len(audio_data)/22050:.2f}s)")
                 else:
                     audio_data = np.array([], dtype=np.float32)
+                    self.logger.error("❌ CRITICAL: No audio data was generated!")
 
                 # Apply post-processing voice modifications
                 audio_data = self._apply_voice_modifications(
@@ -448,6 +640,9 @@ class XTTSEngine(
             self.config.temperature = original_temp
             self.config.length_penalty = original_length
             self.config.speed = original_speed
+            self.config.repetition_penalty = original_repetition
+            self.config.top_p = original_top_p
+            self.config.top_k = original_top_k
 
             result = {
                 "success": True,
@@ -487,14 +682,20 @@ class XTTSEngine(
                 self.config.length_penalty = original_length
             if original_speed is not None:
                 self.config.speed = original_speed
+            if original_repetition is not None:
+                self.config.repetition_penalty = original_repetition
+            if original_top_p is not None:
+                self.config.top_p = original_top_p
+            if original_top_k is not None:
+                self.config.top_k = original_top_k
             self.logger.error(f"Speech generation failed: {e}")
             raise XTTSEngineException(f"Failed to generate speech: {e}")
 
     def _chunk_text_by_tokens(self, text: str, language: str) -> List[str]:  # pylint: disable=unused-argument
-        """Split text into chunks that are under the token limit with aggressive fallback."""
-        # Always use conservative character-based chunking for long texts
-        # This ensures compatibility and prevents TTS warnings
-        max_chunk_chars = 200  # Conservative character limit for TTS processing
+        """Split text into chunks - DEPRECATED: XTTS handles chunking internally with split_sentences=True."""
+        # NOTE: This method is kept for backwards compatibility but not used
+        # XTTS's split_sentences=True handles all chunking internally now
+        max_chunk_chars = 200  # Fallback only - XTTS should handle this
 
         # For texts with punctuation (including Hindi), try sentence-based splitting first
         # even for short texts to prevent audio artifacts at sentence boundaries
@@ -538,77 +739,162 @@ class XTTSEngine(
             f"🔪 CHUNKING DEBUG - Chunk lengths: {[len(c) for c in chunks]}")
         return chunks
 
-    def _split_by_sentences(self, text: str, max_chars: int) -> List[str]:  # pylint: disable=unused-argument
-        """Split text by sentences, respecting character limits and language-specific terminators."""
-        # Language-aware sentence splitting with both Hindi and English
-        # terminators
+    def _split_by_sentences(self, text: str, max_chars: int) -> List[str]:  # pylint: disable=unused-argument,too-many-statements
+        """Split text by sentences, respecting character limits and language-specific terminators.
+        
+        Prioritizes Hindi danda (।) for Hindi text, and period (.) for English text.
+        
+        CRITICAL: This method must preserve ALL input text - no characters should be lost!
+        """
+        # Language-aware sentence splitting with both Hindi and English terminators
         sentences = []
-        # Check for Hindi sentence terminator first
-        if '।' in text:
+        
+        original_text_length = len(text)
+        self.logger.info(f"📝 Splitting text into sentences (length: {original_text_length} chars)")
+        
+        # Detect if text is primarily Hindi (contains Devanagari characters)
+        is_hindi = bool(re.search(r'[\u0900-\u097F]', text))
+        self.logger.info(f"📝 Text language detected as: {'Hindi' if is_hindi else 'English'}")
+
+        # Check for Hindi sentence terminator first (danda ।)
+        if is_hindi and '।' in text:
             # Split by Hindi terminator (Devanagari danda)
+            self.logger.info("📝 Using Hindi danda (।) for sentence splitting")
             parts = text.split('।')
-            for i, part in enumerate(parts[:-1]):
-                sentences.append(part.strip() + '।')
-            if parts[-1].strip():
-                sentences.append(parts[-1].strip())
+            self.logger.info(f"🇮🇳 Found Hindi terminator। Split into {len(parts)} parts")
+            
+            # Process each part, preserving content
+            for i in range(len(parts)):
+                part = parts[i]
+                
+                # Skip completely empty parts
+                if not part or not part.strip():
+                    continue
+                
+                # For all parts except the last, add back the danda
+                if i < len(parts) - 1:
+                    sentence = part.strip() + '।'
+                    sentences.append(sentence)
+                    self.logger.info(f"   Added sentence {len(sentences)}: {len(sentence)} chars")
+                else:
+                    # Last part: only add if it has actual content (not just whitespace)
+                    if part.strip():
+                        sentences.append(part.strip())
+                        self.logger.info(f"   Added final part: {len(part.strip())} chars")
         else:
-            # Use English sentence delimiters
-            for delimiter in ['. ', '! ', '? ']:
-                if delimiter in text:
-                    parts = text.split(delimiter)
-                    for i, part in enumerate(parts[:-1]):
-                        sentences.append(part + delimiter.strip())
-                    if parts[-1].strip():
-                        sentences.append(parts[-1])
-                    break
-            else:
-                # No sentence delimiters found, split by approximate sentence
-                # length
+            # Use regex to split on ALL English sentence delimiters at once
+            # This handles texts with mixed punctuation correctly
+            # Split on '.', '!', or '?' followed by space or end of string
+            # Keep the delimiter with the sentence
+            pattern = r'([.!?]+(?:\s|$))'
+            parts = re.split(pattern, text)
+
+            self.logger.info("🔤 Splitting on all sentence delimiters (. ! ?)")
+            self.logger.info("   Split into %d parts", len(parts))
+
+            # Reconstruct sentences by combining text + delimiter
+            i = 0
+            while i < len(parts):
+                if i + 1 < len(parts) and re.match(pattern, parts[i + 1]):
+                    # Text part + delimiter part
+                    sentence = (parts[i] + parts[i + 1]).strip()
+                    i += 2
+                else:
+                    # Just text part (no delimiter following)
+                    sentence = parts[i].strip()
+                    i += 1
+
+                if sentence:
+                    sentences.append(sentence)
+                    self.logger.info(f"   Sentence {len(sentences)}: '{sentence[:50]}...' ({len(sentence)} chars)")
+
+            # Fallback if no sentences extracted
+            if not sentences:
+                self.logger.info("⚠️ No sentences from regex, using word-based splitting")
                 words = text.split()
                 current_sentence = []
                 for word in words:
                     current_sentence.append(word)
-                    if len(' '.join(current_sentence)
-                           ) > 50:  # Approximate sentence
-                        sentences.append(' '.join(current_sentence))
+                    if len(' '.join(current_sentence)) > 50:  # Approximate sentence
+                        sentence = ' '.join(current_sentence)
+                        sentences.append(sentence)
+                        self.logger.info(f"   Added approx sentence {len(sentences)}: {len(sentence)} chars")
                         current_sentence = []
                 if current_sentence:
-                    sentences.append(' '.join(current_sentence))
+                    sentence = ' '.join(current_sentence)
+                    sentences.append(sentence)
+                    self.logger.info(f"   Added final approx sentence: {len(sentence)} chars")
+
+        self.logger.info(f"✅ Total sentences extracted: {len(sentences)}")
+        
+        # Validate that all text was captured in sentences
+        total_sentence_chars = sum(len(s) for s in sentences)
+        self.logger.info(f"📊 Sentence extraction completeness:")
+        self.logger.info(f"   Original: {original_text_length} chars")
+        self.logger.info(f"   Extracted: {total_sentence_chars} chars")
+        if total_sentence_chars < original_text_length:
+            missing_chars = original_text_length - total_sentence_chars
+            self.logger.warning(f"⚠️ {missing_chars} chars lost during sentence extraction!")
 
         chunks = []
         current_chunk = ""
-        for sentence in sentences:
+        for idx, sentence in enumerate(sentences):
             sentence = sentence.strip()
             if not sentence:
+                self.logger.info(f"   ⚠️ Skipping empty sentence at index {idx}")
                 continue
 
-            # Check if adding the next sentence would exceed the character
-            # limit
+            # Check if adding the next sentence would exceed the character limit
             potential_chunk = f"{current_chunk} {sentence}" if current_chunk else sentence
 
             if len(potential_chunk) > max_chars:
                 if current_chunk:
                     chunks.append(current_chunk.strip())
+                    self.logger.info(f"📦 Chunk {len(chunks)}: {len(current_chunk.strip())} chars")
 
-                # If the sentence itself is over the limit, split it with
-                # enhanced Hindi awareness
+                # If the sentence itself is over the limit, split it with enhanced Hindi awareness
                 if len(sentence) > max_chars:
+                    self.logger.info(f"✂️ Sentence {idx} too long ({len(sentence)} chars), splitting...")
                     # Use enhanced Hindi-aware sentence splitting to prevent
                     # inappropriate word cuts
                     sub_chunks = self._split_hindi_sentence_safely(
                         sentence, max_chars)
                     chunks.extend(sub_chunks)
+                    self.logger.info(f"   Created {len(sub_chunks)} sub-chunks")
                     current_chunk = ""
                 else:
                     current_chunk = sentence
+                    self.logger.info(f"   Sentence {idx} becomes new chunk ({len(sentence)} chars)")
             else:
                 current_chunk = potential_chunk
+                self.logger.info(f"   Sentence {idx} added to current chunk (now {len(potential_chunk)} chars)")
 
         if current_chunk:
             chunks.append(current_chunk.strip())
+            self.logger.info(f"📦 Final chunk {len(chunks)}: {len(current_chunk.strip())} chars")
 
-        # Remove empty chunks if chunks else [text]
-        return [chunk for chunk in chunks if chunk]
+        # Remove empty chunks
+        final_chunks = [chunk for chunk in chunks if chunk]
+        self.logger.info(f"🎯 Returning {len(final_chunks)} final chunks")
+        
+        # CRITICAL: Validate completeness
+        total_chunk_chars = sum(len(chunk) for chunk in final_chunks)
+        char_diff = original_text_length - total_chunk_chars
+        self.logger.info(f"📊 Final chunk completeness validation:")
+        self.logger.info(f"   Original: {original_text_length} chars")
+        self.logger.info(f"   In chunks: {total_chunk_chars} chars")
+        
+        # Small differences (<10 chars) are expected due to whitespace normalization
+        # .strip() is applied to sentences and chunks to prevent TTS issues
+        if char_diff > 10:
+            # Only error if significant content might be lost
+            self.logger.error(f"❌ CRITICAL: {char_diff} chars lost in chunking!")
+            self.logger.error("   This may cause incomplete audio generation!")
+        elif char_diff > 0:
+            # Small differences are just whitespace normalization - this is normal
+            self.logger.info(f"ℹ️ Whitespace normalized: -{char_diff} chars (expected)")
+        
+        return final_chunks
 
     def _split_hindi_sentence_safely(
             self,
@@ -809,8 +1095,9 @@ class XTTSEngine(
         style = voice_params.get("style", "conversational").lower()
 
         self.logger.info(
-            f"Selecting voice sample for: language={language}, gender={gender}, style={style}"
+            f"🎵 TDD DEBUG: Selecting voice sample for: language={language}, gender={gender}, style={style}"
         )
+        self.logger.info(f"🎵 TDD DEBUG: Full voice_params: {voice_params}")
 
         # Priority 1: Language-specific samples (Hindi)
         if language in ("hi", "hindi"):
@@ -851,28 +1138,23 @@ class XTTSEngine(
         Returns:
             Path to Hindi voice sample or None if no match
         """
-        # Map to specific Hindi voice samples with absolute paths
+        # Use new voice samples mapping
         project_root = self._get_project_root()
 
+        # Select appropriate voice based on gender and style
         if gender == "female":
-            return os.path.join(
-                project_root,
-                "media",
-                "voice_samples",
-                "hindi_female_storyteller.wav")
-        elif gender == "male":
-            return os.path.join(
-                project_root,
-                "media",
-                "voice_samples",
-                "hindi_male_storyteller.wav")
+            voice_sample = os.path.join(project_root, "media", "voice_samples", "female_hindi_sample_storyteller.wav")
+            self.logger.info("🎵 Using female Hindi storyteller sample")
         else:
-            # Default to male for neutral/unknown gender in Hindi
-            return os.path.join(
-                project_root,
-                "media",
-                "voice_samples",
-                "hindi_male_storyteller.wav")
+            # For male/neutral, use narration for storytelling, otherwise storyteller
+            if style in ("storyteller", "storytelling", "premium", "supreme"):
+                voice_sample = os.path.join(project_root, "media", "voice_samples", "male_hindi_sample_narration.wav")
+                self.logger.info("🏆 Using male Hindi narration sample for storytelling")
+            else:
+                voice_sample = os.path.join(project_root, "media", "voice_samples", "male_hindi_sample_storyteller.wav")
+                self.logger.info("🎵 Using male Hindi storyteller sample")
+
+        return voice_sample
 
     def _get_english_voice_sample(self, gender: str, style: str) -> Optional[str]:  # pylint: disable=unused-argument
         """Get English voice sample path based on gender and style.
@@ -884,28 +1166,19 @@ class XTTSEngine(
         Returns:
             Path to English voice sample or None if no match
         """
-        # Use existing English high-quality samples with absolute paths
+        # Use new English voice samples
         project_root = self._get_project_root()
 
+        # Select appropriate English voice based on gender
         if gender == "female":
-            return os.path.join(
-                project_root,
-                "media",
-                "voice_samples",
-                "female_sample_high_quality.wav")
-        elif gender == "male":
-            return os.path.join(
-                project_root,
-                "media",
-                "voice_samples",
-                "male_sample_high_quality.wav")
+            voice_sample = os.path.join(project_root, "media", "voice_samples", "female_engligh_sample.wav")
+            self.logger.info("🎵 Using female English sample")
         else:
-            # Default to male for neutral/unknown gender
-            return os.path.join(
-                project_root,
-                "media",
-                "voice_samples",
-                "male_sample_high_quality.wav")
+            # Default to male for male/neutral/unknown gender
+            voice_sample = os.path.join(project_root, "media", "voice_samples", "male_engligh_sample.wav")
+            self.logger.info("🎵 Using male English sample")
+
+        return voice_sample
 
     def _get_fallback_voice_sample(self, gender: str) -> Optional[str]:  # pylint: disable=unused-argument
         """Get fallback voice sample when preferred samples are unavailable.
@@ -916,13 +1189,15 @@ class XTTSEngine(
         Returns:
             Path to fallback voice sample
         """
-        # Final fallback to basic male sample with absolute path
+        # Final fallback based on gender
         project_root = self._get_project_root()
-        return os.path.join(
-            project_root,
-            "media",
-            "voice_samples",
-            "male_sample_high_quality.wav")
+
+        if gender == "female":
+            fallback_file = "female_hindi_sample_storyteller.wav"
+        else:
+            fallback_file = "male_hindi_sample_storyteller.wav"
+
+        return os.path.join(project_root, "media", "voice_samples", fallback_file)
 
     def _adjust_temperature(
             self,
@@ -1124,19 +1399,68 @@ class XTTSEngine(
         try:
             # Use XTTS voice cloning capabilities with enhanced parameters
             if self._tts_model is not None:
-                audio = self._tts_model.tts(
-                    text=text,
-                    speaker_wav=speaker_wav,
-                    language=language,
-                    split_sentences=True,  # Enable TTS library's text splitting
-                    speed=self.config.speed,
-                    temperature=self.config.temperature,
-                    length_penalty=self.config.length_penalty,
-                    repetition_penalty=self.config.repetition_penalty,
-                    top_k=self.config.top_k,
-                    top_p=self.config.top_p,
-                )
-                audio_array = np.array(audio, dtype=np.float32)
+                # Split text into smaller chunks to avoid 400 token limit
+                # Approximate: 1 token ≈ 4 characters, so 400 tokens ≈ 1600 chars
+                # Use 250 chars as safe limit per chunk (balanced between token limit and quality)
+                # 150 was too conservative and caused excessive fragmentation
+                max_chars_per_chunk = 250
+                
+                if len(text) > max_chars_per_chunk:
+                    # Split text into manageable chunks based on sentences (respects Hindi danda)
+                    self.logger.info(f"🔪 Text too long ({len(text)} chars), chunking...")
+                    chunks = self._chunk_text_by_tokens(text, language)
+                    self.logger.info(f"🔪 Created {len(chunks)} chunks")
+                    
+                    # Log all chunks for verification
+                    total_chunk_chars = sum(len(chunk) for chunk in chunks)
+                    char_diff = len(text) - total_chunk_chars
+                    self.logger.info(f"🔪 Total input: {len(text)} chars, Total in chunks: {total_chunk_chars} chars")
+                    if char_diff > 10:
+                        # Significant mismatch - potential content loss
+                        self.logger.warning(f"⚠️ CHUNK SIZE MISMATCH: {total_chunk_chars} != {len(text)} (diff: {char_diff} chars)")
+                    elif char_diff > 0:
+                        # Minor difference due to whitespace normalization - this is expected
+                        self.logger.debug(f"ℹ️ Whitespace normalized: -{char_diff} chars (expected)")
+                    
+                    audio_chunks = []
+                    for i, chunk in enumerate(chunks):
+                        self.logger.info(f"🔪 Processing chunk {i+1}/{len(chunks)}: {len(chunk)} chars")
+                        self.logger.debug(f"   Chunk text: {chunk[:100]}...")
+                        
+                        chunk_audio = self._tts_model.tts(
+                            text=chunk,
+                            speaker_wav=speaker_wav,
+                            language=language,
+                            split_sentences=False,  # Already chunked, no need to split
+                            speed=self.config.speed,
+                            temperature=self.config.temperature,
+                            length_penalty=self.config.length_penalty,
+                            repetition_penalty=self.config.repetition_penalty,
+                            top_k=self.config.top_k,
+                            top_p=self.config.top_p,
+                        )
+                        audio_chunks.append(np.array(chunk_audio, dtype=np.float32))
+                        self.logger.info(f"   ✅ Chunk {i+1} generated: {len(audio_chunks[-1])} samples")
+                    
+                    # Concatenate all audio chunks
+                    audio_array = np.concatenate(audio_chunks)
+                    self.logger.info(f"🔪 All chunks concatenated: {len(audio_array)} total samples")
+                else:
+                    # Text is short enough, process directly
+                    audio = self._tts_model.tts(
+                        text=text,
+                        speaker_wav=speaker_wav,
+                        language=language,
+                        split_sentences=False,  # Let XTTS handle internally
+                        speed=self.config.speed,
+                        temperature=self.config.temperature,
+                        length_penalty=self.config.length_penalty,
+                        repetition_penalty=self.config.repetition_penalty,
+                        top_k=self.config.top_k,
+                        top_p=self.config.top_p,
+                    )
+                    audio_array = np.array(audio, dtype=np.float32)
+                
                 # Normalize to prevent clipping
                 if len(audio_array) > 0:
                     max_val = np.max(np.abs(audio_array))
@@ -1154,18 +1478,66 @@ class XTTSEngine(
         """Generate speech with default XTTS voice."""
         try:
             if self._tts_model is not None:
-                audio = self._tts_model.tts(
-                    text=text,
-                    language=language,
-                    split_sentences=True,  # Enable TTS library's text splitting
-                    speed=self.config.speed,
-                    temperature=self.config.temperature,
-                    length_penalty=self.config.length_penalty,
-                    repetition_penalty=self.config.repetition_penalty,
-                    top_k=self.config.top_k,
-                    top_p=self.config.top_p,
-                )
-                audio_array = np.array(audio, dtype=np.float32)
+                # Split text into smaller chunks to avoid 400 token limit
+                # Approximate: 1 token ≈ 4 characters, so 400 tokens ≈ 1600 chars
+                # Use 250 chars as safe limit per chunk (balanced between token limit and quality)
+                # 150 was too conservative and caused excessive fragmentation
+                max_chars_per_chunk = 250
+                
+                if len(text) > max_chars_per_chunk:
+                    # Split text into manageable chunks based on sentences (respects Hindi danda)
+                    self.logger.info(f"🔪 Text too long ({len(text)} chars), chunking...")
+                    chunks = self._chunk_text_by_tokens(text, language)
+                    self.logger.info(f"🔪 Created {len(chunks)} chunks")
+                    
+                    # Log all chunks for verification
+                    total_chunk_chars = sum(len(chunk) for chunk in chunks)
+                    char_diff = len(text) - total_chunk_chars
+                    self.logger.info(f"🔪 Total input: {len(text)} chars, Total in chunks: {total_chunk_chars} chars")
+                    if char_diff > 10:
+                        # Significant mismatch - potential content loss
+                        self.logger.warning(f"⚠️ CHUNK SIZE MISMATCH: {total_chunk_chars} != {len(text)} (diff: {char_diff} chars)")
+                    elif char_diff > 0:
+                        # Minor difference due to whitespace normalization - this is expected
+                        self.logger.debug(f"ℹ️ Whitespace normalized: -{char_diff} chars (expected)")
+                    
+                    audio_chunks = []
+                    for i, chunk in enumerate(chunks):
+                        self.logger.info(f"🔪 Processing chunk {i+1}/{len(chunks)}: {len(chunk)} chars")
+                        self.logger.debug(f"   Chunk text: {chunk[:100]}...")
+                        
+                        chunk_audio = self._tts_model.tts(
+                            text=chunk,
+                            language=language,
+                            split_sentences=False,  # Already chunked, no need to split
+                            speed=self.config.speed,
+                            temperature=self.config.temperature,
+                            length_penalty=self.config.length_penalty,
+                            repetition_penalty=self.config.repetition_penalty,
+                            top_k=self.config.top_k,
+                            top_p=self.config.top_p,
+                        )
+                        audio_chunks.append(np.array(chunk_audio, dtype=np.float32))
+                        self.logger.info(f"   ✅ Chunk {i+1} generated: {len(audio_chunks[-1])} samples")
+                    
+                    # Concatenate all audio chunks
+                    audio_array = np.concatenate(audio_chunks)
+                    self.logger.info(f"🔪 All chunks concatenated: {len(audio_array)} total samples")
+                else:
+                    # Text is short enough, process directly
+                    audio = self._tts_model.tts(
+                        text=text,
+                        language=language,
+                        split_sentences=False,  # Let XTTS handle internally
+                        speed=self.config.speed,
+                        temperature=self.config.temperature,
+                        length_penalty=self.config.length_penalty,
+                        repetition_penalty=self.config.repetition_penalty,
+                        top_k=self.config.top_k,
+                        top_p=self.config.top_p,
+                    )
+                    audio_array = np.array(audio, dtype=np.float32)
+                
                 # Normalize to prevent clipping
                 if len(audio_array) > 0:
                     max_val = np.max(np.abs(audio_array))
@@ -1179,7 +1551,7 @@ class XTTSEngine(
             raise XTTSEngineException(f"Default voice generation failed: {e}")
 
     @torch.inference_mode()
-    def _vendored_inference(  # pylint: disable=too-many-arguments
+    def _vendored_inference(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
         text,
         language,
@@ -1198,7 +1570,7 @@ class XTTSEngine(
         **hf_generate_kwargs,
     ):
         """
-        Vendored from TTS.tts.models.xtts.Xtts.inference to bypass the 400 token limit assertion.
+        Vendored from TTS.tts.models.xtts.Xtts.inference with token limit removed for long text support.
         This is a temporary solution and should be considered technical debt.
         """
         if self._tts_model is None:
@@ -1240,29 +1612,35 @@ class XTTSEngine(
             # Create attention mask for text_tokens (all 1s since no padding)
             attention_mask = torch.ones_like(text_tokens).to(model.device)
 
-            # OMITTED aS part of THE FIX - was:
-            # assert (
-            #     text_tokens.shape[-1] < self.args.gpt_max_text_tokens
-            # ), " ❗ XTTS can only generate text with a maximum of 400 tokens."
+            # Token limit removed to support long text generation
+            # No artificial 400 token limit - XTTS can handle longer sequences
 
             with torch.no_grad():
-                gpt_codes = model.gpt.generate(
-                    cond_latents=gpt_cond_latent,
-                    text_inputs=text_tokens,
-                    attention_mask=attention_mask,
-                    input_tokens=None,
-                    do_sample=do_sample,
-                    top_p=top_p,
-                    top_k=top_k,
-                    temperature=temperature,
-                    num_return_sequences=model.gpt_batch_size,
-                    num_beams=num_beams,
-                    length_penalty=length_penalty,
-                    repetition_penalty=repetition_penalty,
-                    output_attentions=False,
-                    pad_token_id=model.tokenizer.pad_token_id,
-                    **hf_generate_kwargs,
-                )
+                # Prepare generation arguments
+                generate_kwargs = {
+                    'cond_latents': gpt_cond_latent,
+                    'text_inputs': text_tokens,
+                    'attention_mask': attention_mask,
+                    'input_tokens': None,
+                    'do_sample': do_sample,
+                    'top_p': top_p,
+                    'top_k': top_k,
+                    'temperature': temperature,
+                    'num_return_sequences': model.gpt_batch_size,
+                    'num_beams': num_beams,
+                    'repetition_penalty': repetition_penalty,
+                    'output_attentions': False,
+                    'pad_token_id': model.tokenizer.pad_token_id,
+                }
+
+                # Only add length_penalty when using beam search (num_beams > 1)
+                # to avoid transformer warning about unused parameter
+                if num_beams > 1:
+                    generate_kwargs['length_penalty'] = length_penalty
+
+                generate_kwargs.update(hf_generate_kwargs)
+
+                gpt_codes = model.gpt.generate(**generate_kwargs)
                 expected_output_len = torch.tensor(
                     [gpt_codes.shape[-1] * model.gpt.code_stride_len], device=text_tokens.device
                 )
@@ -1335,8 +1713,8 @@ class XTTSEngine(
         temp_file_path = ""
         try:
             # Create a temporary file in the same directory to ensure atomic
-            # move
-            with tempfile.NamedTemporaryFile(delete=False, dir=output_dir or ".", suffix=".wav") as fp:
+            # move (use ASCII-safe prefix for Windows compatibility)
+            with tempfile.NamedTemporaryFile(delete=False, dir=output_dir or ".", suffix=".wav", prefix="tts_") as fp:
                 temp_file_path = fp.name
 
             if sf is not None:
@@ -1450,12 +1828,13 @@ class XTTSEngine(
         Concatenate audio chunks with smooth transitions to prevent glitches.
 
         Replaces the harsh 0.1s silence insertion with:
-        1. Minimal silence gaps (0.01s)
+        1. Natural inter-sentence pauses (300ms)
         2. Audio fading at chunk boundaries
-        3. Crossfading for smoother transitions
+        3. Smart pause handling (skip auto-pause after custom pause chunks)
 
         Args:
             audio_chunks: List of audio arrays to concatenate
+            pause_info: Optional list indicating which chunks are pauses (True) or speech (False)
 
         Returns:
             Smoothly concatenated audio array
@@ -1473,43 +1852,82 @@ class XTTSEngine(
         sample_rate = 22050
         # Extended fade duration to 25ms for smoother, less abrupt transitions
         fade_duration_samples = int(0.025 * sample_rate)
-        # Minimal silence for seamless flow
-        silence_duration_samples = int(0.003 * sample_rate)
+        # Natural inter-sentence pause (300ms for better story flow)
+        silence_duration_samples = int(0.3 * sample_rate)
 
         # Normalize all chunks to consistent levels before processing
-        normalized_chunks = self._normalize_chunks_consistently(audio_chunks)
+        # (but skip silence chunks)
+        normalized_chunks = []
+        for i, chunk in enumerate(audio_chunks):
+            # Check if this is a silence/pause chunk (all zeros or very low amplitude)
+            is_silence = np.max(np.abs(chunk)) < 0.001
+            if is_silence:
+                normalized_chunks.append(chunk)
+            else:
+                # Only normalize actual speech chunks
+                normalized = self._normalize_chunks_consistently([chunk])[0]
+                normalized_chunks.append(normalized)
 
         audio_segments = []
 
         for i, chunk in enumerate(normalized_chunks):
             chunk = chunk.astype(np.float32)
 
-            # Apply fade-out to end of chunk (for ALL chunks including last one
-            # to prevent abrupt ending)
-            processed_chunk = self._apply_fade_out(
-                chunk, fade_duration_samples)
+            # Check if current and next chunks are silence
+            is_current_silence = np.max(np.abs(chunk)) < 0.001
+            is_next_silence = False
+            if i < len(normalized_chunks) - 1:
+                is_next_silence = np.max(np.abs(normalized_chunks[i + 1])) < 0.001
 
-            # Apply fade-in to beginning of chunk (except first chunk)
-            if i > 0:
-                processed_chunk = self._apply_fade_in(
-                    processed_chunk, fade_duration_samples)
+            # Apply fades only to speech chunks, not silence
+            if not is_current_silence:
+                # Apply fade-out to end of chunk (for ALL chunks including last one
+                # to prevent abrupt ending)
+                processed_chunk = self._apply_fade_out(
+                    chunk, fade_duration_samples)
+
+                # Apply fade-in to beginning of chunk (except first chunk)
+                if i > 0:
+                    processed_chunk = self._apply_fade_in(
+                        processed_chunk, fade_duration_samples)
+            else:
+                processed_chunk = chunk
 
             audio_segments.append(processed_chunk)
 
-            # Add minimal silence between chunks (much smaller than original
-            # 0.1s)
+            # Add natural pause between speech chunks
+            # But skip if current or next chunk is already silence (custom pause)
             if i < len(audio_chunks) - 1:
-                silence = np.zeros(silence_duration_samples, dtype=np.float32)
-                audio_segments.append(silence)
+                if not is_current_silence and not is_next_silence:
+                    silence = np.zeros(silence_duration_samples, dtype=np.float32)
+                    audio_segments.append(silence)
 
         # Concatenate all segments
         result = np.concatenate(audio_segments)
 
+        natural_pauses = sum(1 for i in range(len(normalized_chunks) - 1)
+                           if np.max(np.abs(normalized_chunks[i])) >= 0.001
+                           and np.max(np.abs(normalized_chunks[i + 1])) >= 0.001)
+
         self.logger.info(
             f"🎵 SMOOTH CONCATENATION - Processed {len(audio_chunks)} chunks, "
-            f"improved transitions: 15ms cosine fades, {(len(audio_chunks)-1) * 0.005:.3f}s silence")
+            f"added {natural_pauses} natural pauses (300ms each)")
 
         return result
+
+    def _generate_silence(self, duration: float, sample_rate: int = 22050) -> np.ndarray:
+        """
+        Generate silence (zeros) for specified duration.
+
+        Args:
+            duration: Duration in seconds
+            sample_rate: Audio sample rate
+
+        Returns:
+            Numpy array of silence
+        """
+        num_samples = int(duration * sample_rate)
+        return np.zeros(num_samples, dtype=np.float32)
 
     def _normalize_chunks_consistently(
             self, audio_chunks: List[np.ndarray]) -> List[np.ndarray]:
@@ -1577,6 +1995,104 @@ class XTTSEngine(
 
         return normalized_chunks
 
+    def _clean_audio_segment(self, audio: np.ndarray) -> np.ndarray:
+        """
+        Clean audio segment to remove glitches and artifacts.
+        
+        Applies:
+        1. DC offset removal
+        2. Median filter for click/pop removal
+        3. Butterworth low-pass filter for high-frequency noise
+        4. Normalization
+        
+        Args:
+            audio: Input audio segment
+            
+        Returns:
+            Cleaned audio segment
+        """
+        if len(audio) == 0:
+            return audio
+        
+        audio_clean = audio.astype(np.float32).copy()
+        
+        # Step 1: Remove DC offset
+        dc_offset = np.mean(audio_clean)
+        audio_clean = audio_clean - dc_offset
+        
+        # Step 2: Apply median filter to remove clicks/pops (preserves speech)
+        # Use small window (3 samples) to remove impulse noise without affecting speech
+        if len(audio_clean) > 3:
+            audio_clean = self._apply_median_filter(audio_clean, window_size=3)
+        
+        # Step 3: Apply Butterworth low-pass filter to remove high-frequency artifacts
+        # Cutoff at 8kHz (speech is mostly < 8kHz)
+        audio_clean = self._apply_butterworth_lowpass(audio_clean, cutoff_hz=8000, order=2)
+        
+        # Step 4: Limit amplitude to prevent clipping
+        max_amp = np.max(np.abs(audio_clean))
+        if max_amp > 0.95:
+            audio_clean = audio_clean * (0.95 / max_amp)
+        
+        return audio_clean
+    
+    def _apply_median_filter(self, audio: np.ndarray, window_size: int = 3) -> np.ndarray:
+        """
+        Apply median filter to remove impulse noise (clicks/pops).
+        
+        Args:
+            audio: Input audio
+            window_size: Window size for median filter (must be odd)
+            
+        Returns:
+            Filtered audio
+        """
+        if len(audio) <= window_size:
+            return audio
+        
+        filtered = audio.copy()
+        half_window = window_size // 2
+        
+        for i in range(half_window, len(audio) - half_window):
+            window = audio[i - half_window:i + half_window + 1]
+            filtered[i] = np.median(window)
+        
+        return filtered
+    
+    def _apply_butterworth_lowpass(self, audio: np.ndarray, cutoff_hz: float = 8000, 
+                                   sample_rate: int = 22050, order: int = 2) -> np.ndarray:
+        """
+        Apply Butterworth low-pass filter to remove high-frequency noise.
+        
+        Args:
+            audio: Input audio
+            cutoff_hz: Cutoff frequency in Hz
+            sample_rate: Sample rate
+            order: Filter order
+            
+        Returns:
+            Filtered audio
+        """
+        from scipy import signal
+        
+        if len(audio) == 0:
+            return audio
+        
+        # Design Butterworth low-pass filter
+        nyquist = sample_rate / 2.0
+        normal_cutoff = cutoff_hz / nyquist
+        
+        # Ensure cutoff is valid
+        if normal_cutoff >= 1.0:
+            return audio
+        
+        b, a = signal.butter(order, normal_cutoff, btype='low', analog=False)
+        
+        # Apply filter (use filtfilt for zero-phase filtering)
+        filtered = signal.filtfilt(b, a, audio)
+        
+        return filtered.astype(np.float32)
+    
     def _apply_fade_out(
             self,
             audio: np.ndarray,

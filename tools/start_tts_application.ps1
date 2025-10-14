@@ -104,8 +104,37 @@ if ($ForceRestart -or (Get-Process -Name "python*" -ErrorAction SilentlyContinue
     Write-Log "STEP 2: No process cleanup needed" "INFO"
 }
 
-# STEP 3: Ensure virtual environment is activated
-Write-Log "STEP 3: Checking virtual environment..." "INFO"
+# STEP 3: Verify voice samples are present
+Write-Log "STEP 3: Verifying voice sample environment..." "INFO"
+$voiceSamplesDir = "$ProjectRoot\media\voice_samples"
+$requiredSamples = @(
+    "female_engligh_sample.wav",
+    "male_engligh_sample.wav",
+    "female_hindi_sample_storyteller.wav",
+    "male_hindi_sample_storyteller.wav",
+    "male_hindi_sample_narration.wav"
+)
+
+$missingCount = 0
+foreach ($sample in $requiredSamples) {
+    $samplePath = "$voiceSamplesDir\$sample"
+    if (Test-Path $samplePath) {
+        $fileSize = (Get-Item $samplePath).Length / 1KB
+        Write-Log "  [OK] $sample ($([math]::Round($fileSize, 2)) KB)" "INFO" "Green"
+    } else {
+        Write-Log "  [MISSING] $sample" "WARNING"
+        $missingCount++
+    }
+}
+
+if ($missingCount -gt 0) {
+    Write-Log "WARNING: $missingCount voice sample(s) missing. Application may not work correctly." "WARNING"
+} else {
+    Write-Log "SUCCESS: All voice samples verified (5/5 present)" "SUCCESS"
+}
+
+# STEP 4: Ensure virtual environment is activated
+Write-Log "STEP 4: Checking virtual environment..." "INFO"
 if (-not $env:VIRTUAL_ENV) {
     Write-Log "Virtual environment not active, checking if it exists..." "INFO"
     $venvActivate = "$ProjectRoot\venv\Scripts\Activate.ps1"
@@ -144,8 +173,8 @@ if (-not $env:VIRTUAL_ENV) {
     Write-Log "SUCCESS: Virtual environment already active: $env:VIRTUAL_ENV" "SUCCESS"
 }
 
-# STEP 4: Check port availability
-Write-Log "STEP 4: Checking port $Port availability..." "INFO"
+# STEP 5: Check port availability
+Write-Log "STEP 5: Checking port $Port availability..." "INFO"
 try {
     $tcpClient = New-Object System.Net.Sockets.TcpClient
     $tcpClient.Connect("localhost", $Port)
@@ -164,8 +193,8 @@ try {
     Write-Log "SUCCESS: Port $Port is available" "SUCCESS"
 }
 
-# STEP 5: Start TTS server from correct directory
-Write-Log "STEP 5: Starting TTS server..." "INFO"
+# STEP 6: Start TTS server from correct directory
+Write-Log "STEP 6: Starting TTS server..." "INFO"
 try {
     # Verify directory structure
     $webInterfaceDir = "$ProjectRoot\web_interface"
@@ -236,8 +265,8 @@ try {
     exit 1
 }
 
-# STEP 6: Wait for server to be ready
-Write-Log "STEP 6: Waiting for server to be ready..." "INFO"
+# STEP 7: Wait for server to be ready
+Write-Log "STEP 7: Waiting for server to be ready..." "INFO"
 $maxAttempts = 15
 $attempt = 0
 
@@ -248,6 +277,10 @@ while ($attempt -lt $maxAttempts) {
         if ($response.StatusCode -eq 200) {
             Write-Log "SUCCESS: Server is ready and responding!" "SUCCESS"
             Write-Log "SUCCESS: TTS Application started successfully!" "SUCCESS"
+            Write-Log "" "INFO"
+            Write-Log "VOICE SYSTEM: New voice samples active (5 samples)" "INFO" "Cyan"
+            Write-Log "  - Hindi: Male Narration, Male Storyteller, Female Storyteller" "INFO" "Cyan"
+            Write-Log "  - English: Male Voice, Female Voice" "INFO" "Cyan"
             Write-Log "=" * 60 "INFO" "Gray"
             break
         }

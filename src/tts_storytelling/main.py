@@ -24,7 +24,8 @@ import re
 import threading
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from enum import Enum
 from types import SimpleNamespace
 from typing import Any, Callable, Dict, List, Optional, Tuple, cast
 
@@ -56,6 +57,145 @@ apply_pytorch_2_6_compatibility_fix()
 PSUTIL_AVAILABLE = True
 
 # pylint: disable=no-member,attribute-defined-outside-init,too-many-lines,too-many-instance-attributes
+
+
+class ChunkStatus(Enum):
+    """Status of a text chunk in the validation pipeline."""
+    PENDING = "pending"
+    VALIDATED = "validated"
+    AUDIO_GENERATED = "audio_generated"
+    FAILED = "failed"
+
+
+@dataclass
+class TextChunk:
+    """Represents a chunk of text with validation tracking."""
+    chunk_id: int
+    text: str
+    start_position: int
+    end_position: int
+    status: ChunkStatus = ChunkStatus.PENDING
+    audio_data: Optional[np.ndarray] = None
+    audio_length: float = 0.0
+    retry_count: int = 0
+    error_message: Optional[str] = None
+
+
+@dataclass
+class ChunkValidationDataStructure:
+    """
+    Advanced data structure for tracking text chunks and validation.
+    
+    This structure ensures no sentences/words are lost during chunking
+    and audio generation by:
+    1. Tracking original text and all chunks
+    2. Validating completeness before audio generation
+    3. Identifying and recovering missing text
+    4. Validating audio generation per chunk
+    5. Tracking overall pipeline status
+    """
+    original_text: str
+    chunks: List[TextChunk] = field(default_factory=list)
+    missing_segments: List[str] = field(default_factory=list)
+    validation_passed: bool = False
+    completeness_percentage: float = 0.0
+    logger: Optional[logging.Logger] = None
+    
+    def add_chunk(self, chunk: TextChunk) -> None:
+        """Add a chunk to the data structure."""
+        self.chunks.append(chunk)
+    
+    def get_total_chunk_text(self) -> str:
+        """Reconstruct text from all chunks."""
+        return "".join(chunk.text for chunk in self.chunks)
+    
+    def calculate_completeness(self) -> float:
+        """Calculate what percentage of original text is in chunks."""
+        chunk_text = self.get_total_chunk_text()
+        if not self.original_text:
+            return 0.0
+        # Calculate based on character count
+        return (len(chunk_text) / len(self.original_text)) * 100.0
+    
+    def find_missing_text(self) -> List[str]:
+        """
+        Find sentences/segments missing from chunks.
+        
+        Uses word-level comparison to detect partial sentence loss.
+        
+        Returns:
+            List of missing text segments
+        """
+        missing = []
+        chunk_text = self.get_total_chunk_text()
+        
+        # Normalize whitespace for comparison
+        chunk_text_normalized = ' '.join(chunk_text.split())
+        
+        # Split original text into sentences PRESERVING delimiters
+        original_sentences = re.split(r'(?<=[।.!?])\s+', self.original_text)
+        
+        for sentence in original_sentences:
+            sentence_clean = sentence.strip()
+            if not sentence_clean:
+                continue
+            
+            # Normalize sentence for comparison
+            sentence_normalized = ' '.join(sentence_clean.split())
+            
+            # Check if sentence exists in chunks (normalized comparison)
+            if sentence_normalized not in chunk_text_normalized:
+                # Do a more detailed check - see if significant words are missing
+                # Extract words (3+ chars) from sentence
+                words = [w for w in sentence_normalized.split() if len(w) >= 3]
+                missing_word_count = sum(1 for word in words if word not in chunk_text_normalized)
+                
+                # If more than 30% of significant words are missing, flag it
+                if words and (missing_word_count / len(words)) > 0.3:
+                    missing.append(sentence_clean)
+                    if self.logger:
+                        self.logger.warning(f"⚠️ Missing sentence detected: {sentence_clean[:50]}...")
+                        self.logger.warning(f"   Missing {missing_word_count}/{len(words)} significant words")
+        
+        return missing
+    
+    def _split_into_sentences(self, text: str) -> List[str]:
+        """Split text into sentences (supports Hindi and English)."""
+        # Hindi danda (।) and English period/question/exclamation
+        sentences = re.split(r'[।.!?]+', text)
+        return [s.strip() for s in sentences if s.strip()]
+    
+    def validate_completeness(self, min_threshold: float = 95.0) -> bool:
+        """
+        Validate that chunks contain all original text.
+        
+        Args:
+            min_threshold: Minimum completeness percentage required
+            
+        Returns:
+            True if validation passed
+        """
+        self.completeness_percentage = self.calculate_completeness()
+        self.missing_segments = self.find_missing_text()
+        self.validation_passed = (
+            self.completeness_percentage >= min_threshold and
+            len(self.missing_segments) == 0
+        )
+        return self.validation_passed
+    
+    def get_validation_report(self) -> Dict[str, Any]:
+        """Get detailed validation report."""
+        return {
+            "original_length": len(self.original_text),
+            "chunk_count": len(self.chunks),
+            "total_chunk_length": len(self.get_total_chunk_text()),
+            "completeness_percentage": self.completeness_percentage,
+            "validation_passed": self.validation_passed,
+            "missing_segment_count": len(self.missing_segments),
+            "missing_segments": self.missing_segments[:5],  # First 5 for logging
+            "chunks_with_audio": sum(1 for c in self.chunks if c.audio_data is not None),
+            "failed_chunks": sum(1 for c in self.chunks if c.status == ChunkStatus.FAILED)
+        }
 
 
 @dataclass
@@ -101,12 +241,12 @@ class TTSStorytellingApp:
 
     Handles US-001 requirements:
     - Generate speech from simple text
-    - Handle text length limits (1-1000 characters)
+    - Handle text length limits (1-50000 characters for long stories)
     - Reject oversized text
     - Handle empty or invalid text
     """
 
-    def __init__(  # pylint: disable=too-many-arguments
+    def __init__(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
         config: Optional[Dict[str, Any]] = None,
         logger: Optional[logging.Logger] = None,
@@ -149,7 +289,7 @@ class TTSStorytellingApp:
             logger=self.logger)
         self.language_detector = create_language_detector(logger=self.logger)
         self.min_text_length = 1
-        self.max_text_length = 1000
+        self.max_text_length = 50000  # Extended for long story support
         self._initialize_performance_adapters()
         self._initialize_security_components()
 
@@ -379,7 +519,7 @@ class TTSStorytellingApp:
             XTTSVoiceCustomizer, self.voice_customizer)
         self.container.register_singleton(AudioProcessor, self.audio_processor)
 
-    def generate_speech(  # pylint: disable=too-many-arguments,too-many-locals,too-many-branches,unused-argument
+    def generate_speech(  # pylint: disable=too-many-arguments,too-many-locals,too-many-branches,unused-argument,too-many-positional-arguments
         self,
         text: str,
         voice_description: str = "default",
@@ -452,8 +592,50 @@ class TTSStorytellingApp:
                 start_time=start_time,
             )
 
-            # MVP prototype: Direct speech generation without enterprise
-            # features
+            # Check if systematic validation pipeline should be used
+            use_validation_pipeline = self.config.get('use_systematic_validation', False)
+            self.logger.info(
+                f"🔷 Configuration check: use_systematic_validation = {use_validation_pipeline}"
+            )
+            
+            if use_validation_pipeline:
+                try:
+                    self.logger.info("")
+                    self.logger.info("="*80)
+                    self.logger.info("🔷🔷🔷 USING SYSTEMATIC VALIDATION PIPELINE 🔷🔷🔷")
+                    self.logger.info("="*80)
+                    self.logger.info("")
+                    result = self._generate_with_validation_pipeline(
+                        text, voice_description, voice_params, output_path, start_time
+                    )
+                    self.logger.info("")
+                    self.logger.info("="*80)
+                    self.logger.info("✅✅✅ VALIDATION PIPELINE COMPLETED SUCCESSFULLY ✅✅✅")
+                    self.logger.info("="*80)
+                    self.logger.info("")
+                    return result
+                except Exception as pipeline_error:
+                    fallback_enabled = self.config.get('validation_fallback_on_error', True)
+                    if fallback_enabled:
+                        self.logger.warning("")
+                        self.logger.warning("="*80)
+                        self.logger.warning("⚠️⚠️⚠️ VALIDATION PIPELINE FAILED - FALLING BACK ⚠️⚠️⚠️")
+                        self.logger.warning(f"Error: {pipeline_error}")
+                        self.logger.warning("="*80)
+                        self.logger.warning("")
+                        # Continue to standard generation below
+                    else:
+                        # No fallback - raise error
+                        raise
+            else:
+                self.logger.info("")
+                self.logger.info("="*80)
+                self.logger.info("📦 VALIDATION PIPELINE DISABLED - USING STANDARD PIPELINE")
+                self.logger.info("="*80)
+                self.logger.info("")
+
+            # MVP prototype: Direct speech generation without enterprise features
+            # (Standard approach - proven and stable)
             result = self._execute_speech_generation(
                 TTSGenerationArgs(
                     text=text,
@@ -686,7 +868,7 @@ class TTSStorytellingApp:
         """
         if not text or not text.strip():
             raise TTSValidationError(
-                "Empty text provided. Please provide text between 1-1000 characters."
+                f"Empty text provided. Please provide text between 1-{self.max_text_length} characters."
             )
 
         if len(text) < self.min_text_length:
@@ -696,7 +878,7 @@ class TTSStorytellingApp:
 
         if len(text) > self.max_text_length:
             raise TTSValidationError(
-                f"Text too long ({len(text)} characters). Maximum 1000 characters allowed."
+                f"Text too long ({len(text)} characters). Maximum {self.max_text_length} characters allowed."
             )
         invalid_chars = []
         for char in text:
@@ -709,6 +891,9 @@ class TTSStorytellingApp:
             if char in "\u2013\u2014\u2026":
                 continue
             if "\u0900" <= char <= "\u097f" or char in "।॥":
+                continue
+            # Allow pipe character (|) for pause markers (||, |||, ||||)
+            if char == "|":
                 continue
             invalid_chars.append(char)
 
@@ -958,6 +1143,667 @@ class TTSStorytellingApp:
         final_result = [s for s in sentences if s.strip()]
         return final_result
 
+    def _generate_with_validation_pipeline(
+        self,
+        text: str,
+        voice_description: str,
+        voice_params: Dict[str, Any],
+        output_path: Optional[str],
+        start_time: float
+    ) -> Dict[str, Any]:
+        """
+        Generate speech using advanced data structure-based validation pipeline.
+        
+        Pipeline stages:
+        1. Chunk text and store in validation data structure
+        2. Validate completeness against original text
+        3. Identify and recover missing sentences/words
+        4. Generate audio for each chunk with validation
+        5. Fix failed chunks with retry logic
+        6. Combine all audio chunks
+        7. Save final audio file
+        """
+        self.logger.info("┌" + "─"*78 + "┐")
+        self.logger.info("│ STAGE 1: Text Chunking with Data Structure" + " "*33 + "│")
+        self.logger.info("└" + "─"*78 + "┘")
+        
+        # Create validation data structure with logger
+        validation_ds = ChunkValidationDataStructure(
+            original_text=text,
+            logger=self.logger
+        )
+        
+        # Chunk the text
+        chunks = self._chunk_text_for_validation(text)
+        self.logger.info(f"✓ Created {len(chunks)} text chunks")
+        
+        # Store chunks in data structure
+        position = 0
+        for i, chunk_text in enumerate(chunks):
+            chunk = TextChunk(
+                chunk_id=i,
+                text=chunk_text,
+                start_position=position,
+                end_position=position + len(chunk_text)
+            )
+            validation_ds.add_chunk(chunk)
+            position += len(chunk_text)
+        
+        # STAGE 2: Validate completeness
+        self.logger.info("")
+        self.logger.info("┌" + "─"*78 + "┐")
+        self.logger.info("│ STAGE 2: Chunk Completeness Validation" + " "*39 + "│")
+        self.logger.info("└" + "─"*78 + "┘")
+        
+        min_threshold = self.config.get('validation_min_completeness', 95.0)
+        is_complete = validation_ds.validate_completeness(min_threshold)
+        
+        report = validation_ds.get_validation_report()
+        self.logger.info(f"✓ Completeness: {report['completeness_percentage']:.1f}%")
+        self.logger.info(f"✓ Chunk count: {report['chunk_count']}")
+        self.logger.info(f"✓ Missing segments: {report['missing_segment_count']}")
+        
+        # STAGE 3: Recover missing text if needed
+        if not is_complete:
+            self.logger.info("")
+            self.logger.info("┌" + "─"*78 + "┐")
+            self.logger.info("│ STAGE 3: Missing Text Recovery" + " "*47 + "│")
+            self.logger.info("└" + "─"*78 + "┘")
+            
+            self._recover_missing_text(validation_ds)
+            
+            # Re-validate after recovery
+            is_complete = validation_ds.validate_completeness(min_threshold)
+            report = validation_ds.get_validation_report()
+            self.logger.info(f"✓ After recovery - Completeness: {report['completeness_percentage']:.1f}%")
+            
+            if not is_complete:
+                self.logger.error("❌ Failed to recover all missing text")
+                self.logger.error(f"   Missing segments: {validation_ds.missing_segments}")
+                raise TTSValidationError(
+                    f"Cannot recover all missing text. "
+                    f"Missing {len(validation_ds.missing_segments)} segments"
+                )
+        
+        # STAGE 4: Generate audio for each chunk
+        self.logger.info("")
+        self.logger.info("┌" + "─"*78 + "┐")
+        self.logger.info("│ STAGE 4: Per-Chunk Audio Generation with Validation" + " "*25 + "│")
+        self.logger.info("└" + "─"*78 + "┘")
+        
+        self._generate_audio_for_chunks(validation_ds, voice_description, voice_params)
+        
+        # Check for failed chunks
+        failed_chunks = [c for c in validation_ds.chunks if c.status == ChunkStatus.FAILED]
+        if failed_chunks:
+            self.logger.warning(f"⚠️ {len(failed_chunks)} chunks failed, attempting retry...")
+            self._retry_failed_chunks(validation_ds, voice_description, voice_params)
+        
+        # STAGE 5: Combine audio chunks
+        self.logger.info("")
+        self.logger.info("┌" + "─"*78 + "┐")
+        self.logger.info("│ STAGE 5: Audio Combination and Final Validation" + " "*30 + "│")
+        self.logger.info("└" + "─"*78 + "┘")
+        
+        combined_audio = self._combine_validated_chunks(validation_ds)
+        
+        # STAGE 6: Save final audio
+        if output_path:
+            final_path = output_path
+        else:
+            # Generate filename with uniform format: filename_mmddyy_hh_mm.wav
+            timestamp = time.strftime("%m%d%y_%H_%M")
+            final_path = os.path.join("media", "audio", f"tts_validated_{timestamp}.wav")
+        
+        # Save audio using scipy
+        import scipy.io.wavfile as wavfile
+        os.makedirs(os.path.dirname(final_path), exist_ok=True)
+        wavfile.write(final_path, 22050, combined_audio.astype(np.float32))
+        self.logger.info(f"✓ Saved final audio: {final_path}")
+        
+        # Final validation report
+        final_report = validation_ds.get_validation_report()
+        self.logger.info("")
+        self.logger.info("┌" + "─"*78 + "┐")
+        self.logger.info("│ FINAL VALIDATION REPORT" + " "*54 + "│")
+        self.logger.info("└" + "─"*78 + "┘")
+        self.logger.info(f"✓ Total chunks: {final_report['chunk_count']}")
+        self.logger.info(f"✓ Chunks with audio: {final_report['chunks_with_audio']}")
+        self.logger.info(f"✓ Failed chunks: {final_report['failed_chunks']}")
+        self.logger.info(f"✓ Completeness: {final_report['completeness_percentage']:.1f}%")
+        self.logger.info(f"✓ Validation passed: {final_report['validation_passed']}")
+        
+        generation_time = time.time() - start_time
+        
+        return {
+            'success': True,
+            'output_path': final_path,
+            'generation_time': generation_time,
+            'audio_data': combined_audio,
+            'chunks_processed': [c.text for c in validation_ds.chunks],
+            'validation_report': final_report
+        }
+    
+    def _chunk_text_for_validation(self, text: str) -> List[str]:
+        """
+        Chunk text intelligently while preserving sentence boundaries and delimiters.
+        
+        Args:
+            text: Input text to chunk
+            
+        Returns:
+            List of text chunks
+        """
+        max_chunk_size = 200  # Maximum characters per chunk
+        
+        # Split into sentences PRESERVING delimiters using lookahead
+        # This keeps ।.!? attached to the sentence they end
+        sentences = re.split(r'(?<=[।.!?])\s+', text)
+        sentences = [s.strip() for s in sentences if s.strip()]
+        
+        chunks = []
+        current_chunk = ""
+        
+        for sentence in sentences:
+            # If adding this sentence exceeds max size and we have content, start new chunk
+            if current_chunk and len(current_chunk) + len(sentence) + 1 > max_chunk_size:
+                chunks.append(current_chunk.strip())
+                current_chunk = sentence
+            else:
+                # Add sentence to current chunk WITH proper space separator
+                if current_chunk:
+                    current_chunk += " " + sentence
+                else:
+                    current_chunk = sentence
+        
+        # Add final chunk
+        if current_chunk:
+            chunks.append(current_chunk.strip())
+        
+        return chunks if chunks else [text]  # Fallback to whole text
+    
+    def _recover_missing_text(self, validation_ds: ChunkValidationDataStructure) -> None:
+        """
+        Recover missing sentences and insert them in correct positions.
+        
+        Args:
+            validation_ds: Validation data structure with missing segments
+        """
+        missing = validation_ds.missing_segments
+        if not missing:
+            return
+        
+        self.logger.info(f"🔧 Attempting to recover {len(missing)} missing segments")
+        
+        for missing_segment in missing:
+            # Find where this segment should go in the original text
+            original_pos = validation_ds.original_text.find(missing_segment)
+            
+            if original_pos == -1:
+                self.logger.warning(f"⚠️ Cannot locate missing segment in original text")
+                continue
+            
+            # Find the chunk where this segment should be inserted
+            inserted = False
+            for i, chunk in enumerate(validation_ds.chunks):
+                # If this chunk starts after the missing segment, insert before it
+                if chunk.start_position > original_pos:
+                    # Create new chunk for missing segment
+                    new_chunk = TextChunk(
+                        chunk_id=len(validation_ds.chunks),
+                        text=missing_segment,
+                        start_position=original_pos,
+                        end_position=original_pos + len(missing_segment),
+                        status=ChunkStatus.VALIDATED
+                    )
+                    validation_ds.chunks.insert(i, new_chunk)
+                    self.logger.info(f"✓ Recovered and inserted missing segment at position {i}")
+                    inserted = True
+                    break
+            
+            # If not inserted, append at end
+            if not inserted:
+                new_chunk = TextChunk(
+                    chunk_id=len(validation_ds.chunks),
+                    text=missing_segment,
+                    start_position=original_pos,
+                    end_position=original_pos + len(missing_segment),
+                    status=ChunkStatus.VALIDATED
+                )
+                validation_ds.add_chunk(new_chunk)
+                self.logger.info(f"✓ Recovered and appended missing segment")
+    
+    def _preprocess_text_for_tts(self, text: str) -> str:
+        """
+        Preprocess text before sending to TTS engine.
+        
+        Removes or converts problematic markers that cause TTS to fail:
+        - ||| (long pause markers)
+        - || (medium pause markers)
+        - Excessive newlines
+        - Other problematic patterns
+        
+        Args:
+            text: Raw text with potential pause markers
+            
+        Returns:
+            Cleaned text suitable for TTS processing
+        """
+        if not text:
+            return ""
+        
+        cleaned = text
+        
+        # Remove ||| markers (long pause) - these cause TTS to fail
+        # The pause will be handled by audio combination phase
+        cleaned = cleaned.replace('|||', '')
+        
+        # Remove || markers (medium pause)
+        cleaned = cleaned.replace('||', '')
+        
+        # Remove single | if not part of Hindi text
+        # (Be careful not to remove | that might be in quotes or special contexts)
+        cleaned = re.sub(r'\s+\|\s+', ' ', cleaned)
+        
+        # Replace multiple newlines with single space
+        cleaned = re.sub(r'\n\n+', ' ', cleaned)
+        
+        # Replace single newlines with space (for paragraph continuity)
+        cleaned = cleaned.replace('\n', ' ')
+        
+        # Normalize multiple spaces to single space
+        cleaned = re.sub(r'\s+', ' ', cleaned)
+        
+        # Strip leading/trailing whitespace
+        cleaned = cleaned.strip()
+        
+        return cleaned
+    
+    def _generate_audio_for_chunks(
+        self,
+        validation_ds: ChunkValidationDataStructure,
+        voice_description: str,
+        voice_params: Dict[str, Any]
+    ) -> None:
+        """
+        Generate audio for each chunk with validation.
+        
+        Properly detects language and customizes voice for each chunk.
+        
+        Args:
+            validation_ds: Validation data structure with chunks
+            voice_description: Voice description
+            voice_params: Base voice parameters
+        """
+        total_chunks = len(validation_ds.chunks)
+        
+        for i, chunk in enumerate(validation_ds.chunks):
+            self.logger.info(f"🎵 Generating audio for chunk {i+1}/{total_chunks} ({len(chunk.text)} chars)")
+            
+            try:
+                # STEP 0: Preprocess chunk text to remove problematic markers
+                cleaned_text = self._preprocess_text_for_tts(chunk.text)
+                
+                if cleaned_text != chunk.text:
+                    self.logger.info(f"  🧹 Cleaned text: removed pause markers/special chars")
+                
+                if not cleaned_text or not cleaned_text.strip():
+                    self.logger.warning(f"  ⚠️  Chunk {i+1} is empty after cleaning, skipping")
+                    chunk.status = ChunkStatus.FAILED
+                    chunk.error_message = "Empty chunk after preprocessing"
+                    continue
+                
+                # STEP 1: Detect language for this chunk
+                detected_lang_info = self.language_detector.detect_language(cleaned_text)
+                detected_language = detected_lang_info.primary_language
+                
+                self.logger.info(f"  🌐 Detected language: {detected_language} ({detected_lang_info.language_type})")
+                
+                # STEP 2: Customize voice parameters from description
+                if self.voice_customizer:
+                    customized_params = self.voice_customizer.parse_voice_description_dict(
+                        voice_description
+                    )
+                else:
+                    customized_params = {}
+                
+                # STEP 3: Merge with session voice_params (storytelling settings)
+                final_params = {**customized_params, **voice_params}
+                final_params['language'] = detected_language  # Override with detected language
+                
+                self.logger.info(f"  🎤 Using voice: gender={final_params.get('gender', 'neutral')}, lang={detected_language}")
+                
+                # STEP 4: Generate audio with proper parameters (use cleaned text)
+                result = self.xtts_engine.generate_speech(
+                    text=cleaned_text,
+                    voice_params=final_params,
+                    output_path=None
+                )
+                
+                # Extract audio data from result
+                audio_data = result.get('audio_data') if isinstance(result, dict) else result
+                
+                # Validate audio was generated
+                if audio_data is None or len(audio_data) == 0:
+                    raise TTSValidationError(f"No audio generated for chunk {i}")
+                
+                # Store audio in chunk
+                chunk.audio_data = audio_data
+                chunk.audio_length = len(audio_data) / 22050  # Assuming 22050 Hz sample rate
+                chunk.status = ChunkStatus.AUDIO_GENERATED
+                
+                self.logger.info(f"  ✓ Generated {chunk.audio_length:.2f}s of audio with {detected_language} voice")
+                
+            except Exception as e:
+                self.logger.error(f"  ❌ Failed to generate audio for chunk {i}: {e}")
+                chunk.status = ChunkStatus.FAILED
+                chunk.error_message = str(e)
+    
+    def _retry_failed_chunks(
+        self,
+        validation_ds: ChunkValidationDataStructure,
+        voice_description: str,
+        voice_params: Dict[str, Any],
+        max_retries: int = 3
+    ) -> None:
+        """
+        Retry audio generation for failed chunks with proper language detection.
+        
+        Args:
+            validation_ds: Validation data structure
+            voice_description: Voice description
+            voice_params: Base voice parameters
+            max_retries: Maximum retry attempts per chunk
+        """
+        failed_chunks = [c for c in validation_ds.chunks if c.status == ChunkStatus.FAILED]
+        
+        for chunk in failed_chunks:
+            if chunk.retry_count >= max_retries:
+                self.logger.error(f"❌ Chunk {chunk.chunk_id} exceeded max retries")
+                continue
+            
+            chunk.retry_count += 1
+            self.logger.info(f"🔄 Retry {chunk.retry_count}/{max_retries} for chunk {chunk.chunk_id}")
+            
+            try:
+                # Preprocess text to remove problematic markers
+                cleaned_text = self._preprocess_text_for_tts(chunk.text)
+                
+                if not cleaned_text or not cleaned_text.strip():
+                    self.logger.warning(f"  ⚠️  Chunk {chunk.chunk_id} is empty after cleaning")
+                    chunk.error_message = "Empty chunk after preprocessing"
+                    continue
+                
+                # Detect language for this chunk (use cleaned text)
+                detected_lang_info = self.language_detector.detect_language(cleaned_text)
+                detected_language = detected_lang_info.primary_language
+                
+                # Customize voice parameters from description
+                if self.voice_customizer:
+                    customized_params = self.voice_customizer.parse_voice_description_dict(
+                        voice_description
+                    )
+                else:
+                    customized_params = {}
+                
+                # Merge with session voice_params
+                final_params = {**customized_params, **voice_params}
+                final_params['language'] = detected_language
+                
+                result = self.xtts_engine.generate_speech(
+                    text=cleaned_text,  # Use cleaned text
+                    voice_params=final_params,
+                    output_path=None
+                )
+                
+                audio_data = result.get('audio_data') if isinstance(result, dict) else result
+                
+                if audio_data is not None and len(audio_data) > 0:
+                    chunk.audio_data = audio_data
+                    chunk.audio_length = len(audio_data) / 22050
+                    chunk.status = ChunkStatus.AUDIO_GENERATED
+                    chunk.error_message = None
+                    self.logger.info(f"  ✓ Retry successful for chunk {chunk.chunk_id} with {detected_language} voice")
+                    
+            except Exception as e:
+                self.logger.error(f"  ❌ Retry failed for chunk {chunk.chunk_id}: {e}")
+                chunk.error_message = str(e)
+    
+    def _combine_validated_chunks(self, validation_ds: ChunkValidationDataStructure) -> np.ndarray:
+        """
+        Combine audio from all validated chunks with smooth transitions.
+        
+        Uses the existing smooth concatenation functionality to prevent
+        abrupt transitions and audible clicks between chunks.
+        
+        CRITICAL FIX: No longer silently skips failed chunks. Instead:
+        - Raises error if any chunk failed to generate audio
+        - Ensures all text is represented in the final audio
+        - Prevents silent word loss
+        
+        Args:
+            validation_ds: Validation data structure with audio chunks
+            
+        Returns:
+            Combined audio data with smooth transitions
+            
+        Raises:
+            TTSValidationError: If any chunk is missing audio data
+        """
+        audio_chunks = []
+        failed_chunks = []
+        
+        for chunk in validation_ds.chunks:
+            if chunk.status == ChunkStatus.AUDIO_GENERATED and chunk.audio_data is not None:
+                audio_chunks.append(chunk.audio_data)
+            else:
+                # CRITICAL FIX: Collect failed chunks instead of skipping
+                failed_chunks.append({
+                    'chunk_id': chunk.chunk_id,
+                    'text': chunk.text,
+                    'status': chunk.status.value,
+                    'error': chunk.error_message
+                })
+                self.logger.error(
+                    f"❌ Chunk {chunk.chunk_id} FAILED - Status: {chunk.status.value}"
+                )
+                self.logger.error(f"   Text: {chunk.text[:100]}...")
+                self.logger.error(f"   Error: {chunk.error_message}")
+        
+        # CRITICAL FIX: Raise error if ANY chunks failed
+        if failed_chunks:
+            error_details = "\n".join([
+                f"  Chunk {fc['chunk_id']}: '{fc['text'][:60]}...' - {fc['status']} - {fc['error']}"
+                for fc in failed_chunks
+            ])
+            raise TTSValidationError(
+                f"Cannot combine audio: {len(failed_chunks)} chunk(s) failed to generate audio.\n"
+                f"This would cause words to be lost from the final audio.\n"
+                f"Failed chunks:\n{error_details}"
+            )
+        
+        if not audio_chunks:
+            raise TTSValidationError("No valid audio chunks to combine")
+        
+        self.logger.info(f"✓ Combining {len(audio_chunks)} audio chunks with smooth transitions")
+        
+        # Use smooth concatenation with fade-in/fade-out and natural pauses
+        # This prevents abrupt transitions and audible clicks
+        combined: np.ndarray
+        if len(audio_chunks) == 1:
+            combined = audio_chunks[0]
+        else:
+            # Try to use XTTS engine's smooth concatenation if available
+            try:
+                # Check if xtts_engine has the smooth concat method
+                smooth_concat = getattr(self.xtts_engine, '_concatenate_chunks_smoothly', None)
+                if smooth_concat and callable(smooth_concat):
+                    result = smooth_concat(audio_chunks)
+                    combined = np.asarray(result, dtype=np.float32)
+                    self.logger.info("  ✓ Applied smooth transitions with fade effects")
+                else:
+                    # Fallback: Add manual crossfading between chunks
+                    combined = self._apply_manual_crossfade(audio_chunks)
+                    self.logger.info("  ✓ Applied manual crossfade")
+            except Exception as e:
+                self.logger.warning(f"  ⚠️ Smooth concat failed, using manual: {e}")
+                combined = self._apply_manual_crossfade(audio_chunks)
+                self.logger.info("  ✓ Applied manual crossfade")
+        
+        self.logger.info(f"✓ Combined audio length: {len(combined)/22050:.2f}s")
+        
+        return combined
+    
+    def _apply_manual_crossfade(self, audio_chunks: List[np.ndarray]) -> np.ndarray:
+        """
+        Apply manual crossfade between audio chunks with enhanced glitch reduction.
+        
+        ENHANCED for glitch-free transitions:
+        1. Normalize chunks to consistent levels
+        2. Apply longer crossfades (50ms vs 25ms)
+        3. Use cosine fade curves (smoother than linear)
+        4. Remove DC offset to prevent clicks
+        5. Apply gentle high-pass filter
+        
+        Args:
+            audio_chunks: List of audio arrays
+            
+        Returns:
+            Combined audio with smooth, glitch-free transitions
+        """
+        if len(audio_chunks) == 1:
+            return audio_chunks[0]
+        
+        sample_rate = 22050
+        # ENHANCED: Longer fade duration for smoother transitions
+        fade_duration_samples = int(0.05 * sample_rate)  # 50ms fade (was 25ms)
+        silence_duration_samples = int(0.3 * sample_rate)  # 300ms pause
+        
+        # STEP 1: Normalize all chunks to consistent RMS level
+        normalized_chunks = self._normalize_chunks_for_combination(audio_chunks)
+        
+        result = []
+        
+        for i, chunk in enumerate(normalized_chunks):
+            chunk_copy = chunk.copy().astype(np.float32)
+            
+            # STEP 2: Remove DC offset (prevents clicks)
+            dc_offset = np.mean(chunk_copy)
+            chunk_copy = chunk_copy - dc_offset
+            
+            # STEP 3: Apply high-pass filter to remove low-frequency artifacts
+            chunk_copy = self._apply_gentle_highpass(chunk_copy, sample_rate)
+            
+            # STEP 4: Apply cosine fade curves (smoother than linear)
+            if i < len(normalized_chunks) - 1 and len(chunk_copy) > fade_duration_samples:
+                # Cosine fade-out: starts at 1, ends at 0, smooth S-curve
+                fade_out = np.cos(np.linspace(0, np.pi/2, fade_duration_samples))
+                chunk_copy[-fade_duration_samples:] *= fade_out
+            
+            if i > 0 and len(chunk_copy) > fade_duration_samples:
+                # Cosine fade-in: starts at 0, ends at 1, smooth S-curve
+                fade_in = np.sin(np.linspace(0, np.pi/2, fade_duration_samples))
+                chunk_copy[:fade_duration_samples] *= fade_in
+            
+            result.append(chunk_copy)
+            
+            # Add silence between chunks (except after last chunk)
+            if i < len(normalized_chunks) - 1:
+                silence = np.zeros(silence_duration_samples, dtype=np.float32)
+                result.append(silence)
+        
+        combined = np.concatenate(result)
+        
+        # STEP 5: Final normalization to prevent clipping
+        max_amplitude = np.max(np.abs(combined))
+        if max_amplitude > 0.95:  # Prevent clipping
+            combined = combined * (0.95 / max_amplitude)
+        
+        return combined
+    
+    def _normalize_chunks_for_combination(self, audio_chunks: List[np.ndarray]) -> List[np.ndarray]:
+        """
+        Normalize audio chunks to consistent RMS levels for smooth transitions.
+        
+        Args:
+            audio_chunks: List of raw audio chunks
+            
+        Returns:
+            List of normalized chunks with consistent loudness
+        """
+        if not audio_chunks:
+            return audio_chunks
+        
+        normalized = []
+        
+        # Calculate target RMS from median of all chunks
+        rms_values = []
+        for chunk in audio_chunks:
+            if len(chunk) > 0:
+                rms = np.sqrt(np.mean(chunk.astype(np.float32) ** 2))
+                if rms > 0.001:  # Ignore silent chunks
+                    rms_values.append(rms)
+        
+        if not rms_values:
+            return audio_chunks
+        
+        target_rms = np.median(rms_values)
+        
+        # Normalize each chunk
+        for chunk in audio_chunks:
+            chunk_float = chunk.astype(np.float32)
+            
+            if len(chunk_float) == 0:
+                normalized.append(chunk_float)
+                continue
+            
+            current_rms = np.sqrt(np.mean(chunk_float ** 2))
+            
+            if current_rms > 0.001:
+                # Normalize to target RMS
+                scale_factor = target_rms / current_rms
+                # Limit scaling to prevent over-amplification
+                scale_factor = min(scale_factor, 2.0)
+                chunk_normalized = chunk_float * scale_factor
+            else:
+                # Silent chunk, leave as is
+                chunk_normalized = chunk_float
+            
+            normalized.append(chunk_normalized)
+        
+        return normalized
+    
+    def _apply_gentle_highpass(self, audio: np.ndarray, sample_rate: int, cutoff_hz: float = 80.0) -> np.ndarray:
+        """
+        Apply gentle high-pass filter to remove low-frequency artifacts and DC offset.
+        
+        Uses a simple first-order high-pass filter (gentle slope).
+        
+        Args:
+            audio: Input audio array
+            sample_rate: Sample rate in Hz
+            cutoff_hz: Cutoff frequency in Hz
+            
+        Returns:
+            Filtered audio
+        """
+        if len(audio) == 0:
+            return audio
+        
+        # Calculate filter coefficient
+        rc = 1.0 / (2 * np.pi * cutoff_hz)
+        dt = 1.0 / sample_rate
+        alpha = rc / (rc + dt)
+        
+        # Apply first-order high-pass filter
+        filtered = np.zeros_like(audio)
+        filtered[0] = audio[0]
+        
+        for i in range(1, len(audio)):
+            filtered[i] = alpha * (filtered[i-1] + audio[i] - audio[i-1])
+        
+        return filtered
+
     def _create_error_response(
         self, error_message: str, error_type: str
     ) -> Dict[str, Any]:
@@ -982,7 +1828,7 @@ class TTSStorytellingApp:
         }
         return suggestions.get(error_type, "Please try again")
 
-    def generate_speech_batch(  # pylint: disable=unused-argument,too-many-arguments
+    def generate_speech_batch(  # pylint: disable=unused-argument,too-many-arguments,too-many-positional-arguments
         self,
         texts: List[str],
         voice_descriptions: Optional[List[str]] = None,
@@ -1029,7 +1875,7 @@ class TTSStorytellingApp:
             )
         ]
 
-    def _process_batch_with_load_balancer(  # pylint: disable=too-many-arguments
+    def _process_batch_with_load_balancer(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
         texts: List[str],
         voice_descriptions: List[str],
@@ -1106,7 +1952,7 @@ class TTSStorytellingApp:
                         )
         return results
 
-    def _process_batch_async(
+    def _process_batch_async(  # pylint: disable=too-many-positional-arguments
         self,
         texts: List[str],
         voice_descriptions: List[str],
@@ -1166,7 +2012,7 @@ class TTSStorytellingApp:
                             "Failed to cache batch result: %s", str(cache_error))
         return results
 
-    def process_speech_async(  # pylint: disable=too-many-arguments,unused-argument
+    def process_speech_async(  # pylint: disable=too-many-arguments,unused-argument,too-many-positional-arguments
         self,
         text: str,
         voice_description: str = "default",
@@ -1598,7 +2444,7 @@ class TTSStorytellingApp:
                 self, "_successful_generations", 0), "failed_generations": getattr(
                 self, "_failed_generations", 0), }
 
-    def submit_background_task(  # pylint: disable=too-many-arguments,unused-argument
+    def submit_background_task(  # pylint: disable=too-many-arguments,unused-argument,too-many-positional-arguments
         self,
         task_type: str,
         task_function: Callable,
@@ -1691,7 +2537,7 @@ class TTSStorytellingApp:
                 "voice_profile_used": None,
             }
 
-    def _prepare_generation_response(  # pylint: disable=too-many-arguments,too-many-locals
+    def _prepare_generation_response(  # pylint: disable=too-many-arguments,too-many-locals,too-many-positional-arguments
         self,
         args: TTSGenerationArgs,
         final_voice_params: Dict[str, Any],
@@ -1962,7 +2808,7 @@ class TTSStorytellingApp:
 
         self.logger.info("TTS Storytelling Application cleanup completed")
 
-    def _log_security_event(  # pylint: disable=too-many-arguments
+    def _log_security_event(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self, event_type, severity, details, user_id=None, source_ip=None
     ):
         """Log a security event."""

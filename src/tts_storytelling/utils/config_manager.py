@@ -44,7 +44,7 @@ class TTSConfiguration:
     voice_cache_size: int = 100
 
     # Performance Configuration
-    max_text_length: int = 1000
+    max_text_length: int = 50000  # Extended for long story support
     min_text_length: int = 1
     generation_timeout: int = 30
     batch_size: int = 10
@@ -60,6 +60,11 @@ class TTSConfiguration:
     max_memory_usage: str = "2GB"
     enable_gpu: bool = True
     gpu_memory_fraction: float = 0.8
+    
+    # Validation Pipeline Configuration
+    use_systematic_validation: bool = True  # Enable systematic validation pipeline
+    validation_fallback_on_error: bool = True  # Fallback to legacy if validation fails
+    validation_min_completeness: float = 95.0  # Minimum completeness percentage required
 
 
 class ConfigurationException(Exception):

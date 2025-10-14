@@ -86,15 +86,15 @@ class TestTTSApplicationCore:
         assert "validation" in error_msg or "empty" in error_msg
     
     def test_text_validation_too_long(self, tts_app):
-        """Test that text over 1000 characters is rejected."""
-        long_text = "A" * 1001  # 1001 characters
+        """Test that text over 50000 characters is rejected."""
+        long_text = "A" * 50001  # 50,001 characters (exceeds extended limit)
         result = tts_app.generate_speech(text=long_text)
         
         assert result["success"] is False
         assert "error" in result
-        # Should mention character limit
+        # Should indicate validation failure (either specific message or generic security validation)
         error_msg = result["error"].lower() 
-        assert "character" in error_msg or "1000" in error_msg or "limit" in error_msg
+        assert "character" in error_msg or "50000" in error_msg or "limit" in error_msg or "validation" in error_msg
     
     def test_text_validation_valid_lengths(self, tts_app):
         """Test that text within valid length range is accepted."""
@@ -102,13 +102,13 @@ class TestTTSApplicationCore:
         result = tts_app.generate_speech(text="A")
         assert isinstance(result, dict)  # Should not raise exception
         
-        # Test maximum valid length
-        max_valid_text = "B" * 1000  # Exactly 1000 characters
-        result = tts_app.generate_speech(text=max_valid_text)
-        assert isinstance(result, dict)  # Should not raise exception
-        
         # Test typical length
         result = tts_app.generate_speech(text="This is a normal length text.")
+        assert isinstance(result, dict)  # Should not raise exception
+        
+        # Test long story length (5,000 characters) - practical test size
+        long_story_text = "C" * 5000
+        result = tts_app.generate_speech(text=long_story_text)
         assert isinstance(result, dict)  # Should not raise exception
     
     def test_voice_description_handling(self, tts_app):

@@ -1,0 +1,67 @@
+{
+  "test_case_1_simple": {
+    "description": "Simple Hindi text - Quick test",
+    "payload": {
+      "story_text": "नमस्ते। यह एक परीक्षण है।",
+      "voice_config": {
+        "language": "hi",
+        "gender": "male",
+        "style": "storyteller"
+      }
+    }
+  },
+  
+  "test_case_2_pauses": {
+    "description": "Text with pause markers",
+    "payload": {
+      "story_text": "पहला वाक्य। || दूसरा वाक्य। ||| तीसरा वाक्य।",
+      "voice_config": {
+        "language": "hi",
+        "gender": "male",
+        "style": "conversational"
+      }
+    }
+  },
+  
+  "test_case_3_critical_sentences": {
+    "description": "Your full story with critical sentences",
+    "payload": {
+      "story_text": "यह कहानी है एक शांत और सुंदर रात की, जब चाँद आसमान में एक नर्म, सुनहरी रोशनी बिखेर रहा था।\n\nअपने बिस्तर पर आराम से लेट जाइए। अपने शरीर को ढीला छोड़िए।  गहरी साँस लीजिए  ||  । एक लंबी साँस अंदर, और धीरे से बाहर। अब कहानी शुरू होती है।  |||\n\nएक समय की बात है, एक बहुत बड़ा और शांत जंगल था, जिसका नाम था 'शांतिवन'। इस वन के बीचों-बीच एक छोटा, सुंदर गाँव था, जहाँ 'वीर' नाम का एक लड़का रहता था। वीर बहुत जिज्ञासु था, लेकिन पिछले कुछ दिनों से वह बहुत परेशान था। उसे रात को बिल्कुल नींद नहीं आती थी। उसका मन हमेशा भागता रहता था, जैसे कि कोई बेचैन गिलहरी।\n\nएक रात, जब सब सो रहे थे और चारों ओर गहरी चुप्पी थी। वीर ने अपनी परेशानी से तंग आकर जंगल की ओर चलने का फैसला किया। वह जानता था कि उसकी नींद कहीं खो गई है, और उसे ढूंढने के लिए उसे एक यात्रा पर जाना होगा।\n\nजैसे ही वह जंगल में गहरा उतरा, उसे एक बूढ़ी, चमकती हुई जुगनू मिली, जिसका नाम था 'दीपिका'। दीपिका ने अपनी धीमी रोशनी से वीर का रास्ता रोशन किया।\n\n\"तुम इतनी रात में कहाँ जा रहे हो, वीर?\" दीपिका ने एक शांत, दबी हुई आवाज़ में पूछा।\n\n\"मेरी नींद खो गई है, दीपिका। मेरा मन इतना शोर करता है कि मैं सो नहीं पाता। मैं उसे ढूंढने जा रहा हूँ।\"",
+      "voice_config": {
+        "language": "hi",
+        "gender": "male",
+        "style": "storyteller"
+      }
+    },
+    "critical_sentences_to_verify": [
+      "सुंदर गाँव था, जहाँ 'वीर' नाम का एक लड़का रहता था।",
+      ", जैसे कि कोई बेचैन गिलहरी।",
+      "मेरी नींद खो गई है, दीपिका।"
+    ]
+  },
+  
+  "test_case_4_english": {
+    "description": "English text test",
+    "payload": {
+      "story_text": "Hello. This is a test. Welcome to the storytelling application.",
+      "voice_config": {
+        "language": "en",
+        "gender": "female",
+        "style": "conversational"
+      }
+    }
+  },
+  
+  "test_case_5_mixed": {
+    "description": "Mixed Hindi-English",
+    "payload": {
+      "story_text": "नमस्ते Hello दोस्तों। Welcome to this test।",
+      "voice_config": {
+        "language": "hi",
+        "gender": "male",
+        "style": "conversational"
+      }
+    }
+  }
+}
+

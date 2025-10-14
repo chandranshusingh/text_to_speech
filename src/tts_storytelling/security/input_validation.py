@@ -52,7 +52,7 @@ class SimpleInputValidator:
     
     def __init__(
         self,
-        max_text_length: int = 5000,
+        max_text_length: int = 50000,  # Extended for long story support
         max_voice_description_length: int = 200,
         enable_html_sanitization: bool = True
     ):
@@ -60,7 +60,7 @@ class SimpleInputValidator:
         Initialize input validator.
         
         Args:
-            max_text_length: Maximum allowed text length
+            max_text_length: Maximum allowed text length (default: 50000 for long stories)
             max_voice_description_length: Maximum voice description length
             enable_html_sanitization: Whether to sanitize HTML
         """
